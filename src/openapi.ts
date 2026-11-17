@@ -307,9 +307,11 @@ const serverFor = (
     if (options.baseUrl !== undefined) {
       return normalizeBaseUrl(options.baseUrl);
     }
-    const server = (operation.servers ??
+    const server = (
+      operation.servers ??
       inherited.servers ??
-      document.servers)[0];
+      document.servers
+    )[0];
     if (server === undefined) {
       if (options.sourceUrl !== undefined) {
         return normalizeBaseUrl(new URL("/", options.sourceUrl));

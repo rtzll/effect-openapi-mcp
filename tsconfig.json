@@ -27,6 +27,7 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "examples/**/*.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "oxlint.config.ts"
   ]
 }
