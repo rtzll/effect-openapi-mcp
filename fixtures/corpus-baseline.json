@@ -3576,7 +3576,7 @@
       },
       "tools": {
         "count": 3504,
-        "catalogSha256": "a96a668128cff3a6737b6897b4a394821f0bfd78c9bec1441b55355666c83026"
+        "catalogSha256": "583c821dbbef1f449656fa011c2e116a5da1c1e53e547d797695a9cb4171fab2"
       },
       "unsupported": [
         {
@@ -3712,7 +3712,7 @@
         {
           "method": "patch",
           "path": "/accounts/{account_id}/cloudforce-one/events/tag-categories/{category_uuid}",
-          "reason": "Unsupported input schema: Definition \"cloudforce-one-events_FieldDefinition\" is a circular alias.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
+          "reason": "Unsupported input schema: Cannot resolve recursive definition \"cloudforce-one-events_FieldDefinition\" during normalization.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
         },
         {
           "method": "get",
@@ -3732,7 +3732,7 @@
         {
           "method": "patch",
           "path": "/accounts/{account_id}/cloudforce-one/events/tags/categories/{category_uuid}",
-          "reason": "Unsupported input schema: Definition \"cloudforce-one-events_FieldDefinition\" is a circular alias.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
+          "reason": "Unsupported input schema: Cannot resolve recursive definition \"cloudforce-one-events_FieldDefinition\" during normalization.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
         },
         {
           "method": "get",
@@ -3742,7 +3742,7 @@
         {
           "method": "post",
           "path": "/accounts/{account_id}/cloudforce-one/events/tags/categories/create",
-          "reason": "Unsupported input schema: Definition \"cloudforce-one-events_FieldDefinition\" is a circular alias.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
+          "reason": "Unsupported input schema: Cannot resolve recursive definition \"cloudforce-one-events_FieldDefinition\" during normalization.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
         },
         {
           "method": "post",
@@ -4316,7 +4316,7 @@
       },
       "tools": {
         "count": 3504,
-        "catalogSha256": "a96a668128cff3a6737b6897b4a394821f0bfd78c9bec1441b55355666c83026"
+        "catalogSha256": "583c821dbbef1f449656fa011c2e116a5da1c1e53e547d797695a9cb4171fab2"
       },
       "unsupported": [
         {
@@ -4452,7 +4452,7 @@
         {
           "method": "patch",
           "path": "/accounts/{account_id}/cloudforce-one/events/tag-categories/{category_uuid}",
-          "reason": "Unsupported input schema: Definition \"cloudforce-one-events_FieldDefinition\" is a circular alias.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
+          "reason": "Unsupported input schema: Cannot resolve recursive definition \"cloudforce-one-events_FieldDefinition\" during normalization.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
         },
         {
           "method": "get",
@@ -4472,7 +4472,7 @@
         {
           "method": "patch",
           "path": "/accounts/{account_id}/cloudforce-one/events/tags/categories/{category_uuid}",
-          "reason": "Unsupported input schema: Definition \"cloudforce-one-events_FieldDefinition\" is a circular alias.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
+          "reason": "Unsupported input schema: Cannot resolve recursive definition \"cloudforce-one-events_FieldDefinition\" during normalization.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
         },
         {
           "method": "get",
@@ -4482,7 +4482,7 @@
         {
           "method": "post",
           "path": "/accounts/{account_id}/cloudforce-one/events/tags/categories/create",
-          "reason": "Unsupported input schema: Definition \"cloudforce-one-events_FieldDefinition\" is a circular alias.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
+          "reason": "Unsupported input schema: Cannot resolve recursive definition \"cloudforce-one-events_FieldDefinition\" during normalization.\n  at [\"definitions\"][\"cloudforce-one-events_FieldDefinition\"][\"properties\"][\"element\"][\"allOf\"][1][\"$ref\"]"
         },
         {
           "method": "post",
@@ -5592,12 +5592,12 @@
         {
           "method": "post",
           "path": "/celestial-bodies",
-          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"][\"properties\"][\"temperature\"]"
+          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"]"
         },
         {
           "method": "post",
           "path": "/planets",
-          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"][\"properties\"][\"temperature\"]"
+          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"]"
         },
         {
           "method": "COPY",
@@ -5607,7 +5607,7 @@
         {
           "method": "put",
           "path": "/planets/{planetId}",
-          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"][\"properties\"][\"temperature\"]"
+          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"]"
         },
         {
           "method": "post",
@@ -5657,12 +5657,12 @@
         {
           "method": "post",
           "path": "/celestial-bodies",
-          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"][\"properties\"][\"temperature\"]"
+          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"]"
         },
         {
           "method": "post",
           "path": "/planets",
-          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"][\"properties\"][\"temperature\"]"
+          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"]"
         },
         {
           "method": "COPY",
@@ -5672,7 +5672,7 @@
         {
           "method": "put",
           "path": "/planets/{planetId}",
-          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"][\"properties\"][\"temperature\"]"
+          "reason": "Unsupported input schema: Cannot combine typed \"additionalProperties\" with other property schemas: Effect index signatures also check excluded keys.\n  at [\"definitions\"][\"Planet\"][\"properties\"][\"physicalProperties\"]"
         },
         {
           "method": "post",

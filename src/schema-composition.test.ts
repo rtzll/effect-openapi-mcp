@@ -152,18 +152,21 @@ describe("Bounded schema composition", () => {
     expect(accepts(operation, { body: { a: "ok" } })).toBe(true);
     expect(accepts(operation, { body: { a: "ok", b: 1 } })).toBe(false);
     expect(accepts(operation, { body: { a: 1 } })).toBe(false);
-    expect(() =>
-      operationFor({
-        allOf: [
-          {
-            type: "object",
-            additionalProperties: { type: "string" },
-            properties: { a: { type: "string" } },
-          },
-          { type: "object", properties: { b: { type: "number" } } },
-        ],
-      }),
-    ).toThrow(/additionalProperties/);
+    const typedExtras = operationFor({
+      allOf: [
+        {
+          type: "object",
+          additionalProperties: { type: "string" },
+          properties: { a: { type: "string" } },
+        },
+        { type: "object", properties: { b: { type: "number" } } },
+      ],
+    });
+    expect(accepts(typedExtras, { body: { a: "ok", extra: "ok" } })).toBe(true);
+    expect(accepts(typedExtras, { body: { extra: 1 } })).toBe(false);
+    // Each branch constrains b, so neither a number nor a string satisfies both.
+    expect(accepts(typedExtras, { body: { b: 1 } })).toBe(false);
+    expect(accepts(typedExtras, { body: { b: "ok" } })).toBe(false);
   });
   it("keeps required unknown properties and projects inherited read-only properties", () => {
     const operation = operationFor(
@@ -277,7 +280,7 @@ describe("Bounded schema composition", () => {
           },
         },
       ),
-    ).toThrow(/circular alias/);
+    ).toThrow(/Cannot resolve recursive definition "Node"/);
   });
   it("bounds repeated inlining in acyclic reference graphs", () => {
     const components: Record<string, JsonObject> = {
