@@ -31,8 +31,6 @@ export const readBoundedText = <E, R>(
       ),
       Stream.mapEffect(decode),
       Stream.mkString,
-      Effect.flatMap((text) =>
-        decode().pipe(Effect.map((last) => text + last)),
-      ),
+      Effect.zipWith(decode(), (text, last) => text + last),
     );
   });
