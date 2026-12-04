@@ -8,6 +8,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+    pool: "threads",
     // Full API catalogs are expensive; bound contention for reliable deadlines.
     maxWorkers: 2,
   },
