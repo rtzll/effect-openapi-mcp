@@ -20,9 +20,11 @@ import {
   Scope,
   ScopedRef,
 } from "effect";
+import { McpSchema } from "effect/ai";
 import { FetchHttpClient, HttpServer } from "effect/http";
 import { NetAddress } from "effect/net";
 import { describe, expect, it } from "@effect/vitest";
+import type { ApiFailure } from "./api-errors.ts";
 import { loadOperationCatalog } from "./catalog.ts";
 import { isJsonMediaType } from "./media-type.ts";
 import { compileOpenApi, type OperationCatalog } from "./openapi.ts";
@@ -1291,23 +1293,35 @@ describe("Generic Effect MCP server", () => {
         expect(requests[1]?.url.searchParams.has("api_key")).toBe(false);
       }),
   );
-  const failureReplies: ReadonlyArray<Reply> = [
-    { raw: "not JSON" },
-    { raw: "" },
-    { headers: { "Content-Type": "text/html" }, raw: "private response" },
-    { status: 401, body: { error: TEST_KEY } },
-    { status: 403, body: { error: TEST_KEY } },
-    { status: 404, body: { error: TEST_KEY } },
-    { status: 429, body: { error: TEST_KEY } },
+  const failureReplies: ReadonlyArray<{
+    reply: Reply;
+    tag: ApiFailure["_tag"];
+  }> = [
+    { reply: { raw: "not JSON" }, tag: "InvalidResponse" },
+    { reply: { raw: "" }, tag: "InvalidResponse" },
     {
-      status: 307,
-      headers: { Location: "https://other.example.com/" },
-      body: {},
+      reply: {
+        headers: { "Content-Type": "text/html" },
+        raw: "private response",
+      },
+      tag: "InvalidResponse",
+    },
+    { reply: { status: 401, body: { error: TEST_KEY } }, tag: "ApiRejected" },
+    { reply: { status: 403, body: { error: TEST_KEY } }, tag: "ApiRejected" },
+    { reply: { status: 404, body: { error: TEST_KEY } }, tag: "ApiRejected" },
+    { reply: { status: 429, body: { error: TEST_KEY } }, tag: "RateLimited" },
+    {
+      reply: {
+        status: 307,
+        headers: { Location: "https://other.example.com/" },
+        body: {},
+      },
+      tag: "NetworkFailure",
     },
   ];
   it.live.each(failureReplies)(
-    "returns safe generic errors and rejects redirects",
-    (reply) =>
+    "classifies $tag without exposing upstream details or following redirects",
+    ({ reply, tag }) =>
       Effect.gen(function* () {
         const { replies, session, requests } = yield* makeFixture;
         replies.set("/v1/items/it_1", reply);
@@ -1318,6 +1332,10 @@ describe("Generic Effect MCP server", () => {
           }),
         );
         expect(result).toHaveProperty("isError", true);
+        expect(result._meta?.[McpSchema.TOOL_ERROR_META_KEY]).toEqual({
+          kind: "failure",
+          tag,
+        });
         expect(JSON.stringify(result)).not.toContain(TEST_KEY);
         expect(JSON.stringify(result)).not.toContain("private response");
         expect(requests).toHaveLength(1);
@@ -1359,6 +1377,10 @@ describe("Generic Effect MCP server", () => {
           }),
         );
         expect(result).toHaveProperty("isError", true);
+        expect(result._meta?.[McpSchema.TOOL_ERROR_META_KEY]).toEqual({
+          kind: "failure",
+          tag: "TimedOut",
+        });
         expect(JSON.stringify(result)).toContain("timed out");
         yield* Effect.tryPromise(() =>
           expect.poll(() => abortedPaths).toEqual(["/v1/items/it_1"]),

@@ -91,6 +91,9 @@ describe("Standalone stdio CLI", () => {
           client.callTool({ name: tool, arguments: {} }),
         );
         expect(result).toHaveProperty("isError", true);
+        expect(result._meta?.[McpSchema.TOOL_ERROR_META_KEY]).toEqual({
+          kind: "invalidInput",
+        });
       }),
   );
 
