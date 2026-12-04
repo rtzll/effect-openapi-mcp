@@ -101,10 +101,14 @@ const localRequest = (maxRequestBytes: number) =>
 const registeredTools = <A, E, R>(tools: Layer.Layer<A, E, R>) =>
   tools.pipe(Layer.provideMerge(McpServer.McpServer.layer));
 
-export const createStdioMcpServer = <A, E, R>(tools: Layer.Layer<A, E, R>) =>
+export const createStdioMcpServer = <A, E, R>(
+  tools: Layer.Layer<A, E, R>,
+  options?: Readonly<{ onStdinEnd?: "drain" | "interrupt" }>,
+) =>
   McpServer.layerStdio({
     ...SERVER_INFO,
     protocols: PROTOCOLS,
+    onStdinEnd: options?.onStdinEnd,
   }).pipe(Layer.provideMerge(registeredTools(tools)));
 
 export const createMcpServer = <A, E, R>(

@@ -47,7 +47,7 @@ const serve = Effect.gen(function* () {
           port: configuration.port,
           maxRequestBytes: configuration.maxRequestBytes,
         })
-      : createStdioMcpServer(tools);
+      : createStdioMcpServer(tools, { onStdinEnd: "interrupt" });
   return yield* Layer.launch(transport);
 }).pipe(
   Effect.provide(Layer.mergeAll(AdapterConfig.layer, FetchHttpClient.layer)),

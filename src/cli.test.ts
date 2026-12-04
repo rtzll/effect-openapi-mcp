@@ -1,8 +1,16 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
+import { NodeServices } from "@effect/platform-node";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { Effect } from "effect";
+import { Deferred, Effect, Schema, Stream } from "effect";
+import { McpSchema } from "effect/ai";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { describe, expect, it } from "@effect/vitest";
+
+const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
+const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 
 describe("Standalone stdio CLI", () => {
   it.live.each([
@@ -39,8 +47,8 @@ describe("Standalone stdio CLI", () => {
             () =>
               new StdioClientTransport({
                 command: process.execPath,
-                args: [fileURLToPath(new URL("./cli.ts", import.meta.url))],
-                cwd: fileURLToPath(new URL("../", import.meta.url)),
+                args: [cli],
+                cwd: projectRoot,
                 env: {
                   MCP_TRANSPORT: "stdio",
                   MCP_OPENAPI_SPEC: spec,
@@ -84,5 +92,105 @@ describe("Standalone stdio CLI", () => {
         );
         expect(result).toHaveProperty("isError", true);
       }),
+  );
+
+  it.live(
+    "aborts an active upstream request and exits when stdin closes",
+    () =>
+      Effect.gen(function* () {
+        const initialized = yield* Deferred.make<void>();
+        const dispatched = yield* Deferred.make<void>();
+        const disconnected = yield* Deferred.make<void>();
+        const upstream = yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            createServer((_request, response) => {
+              response.once("close", () => {
+                Deferred.doneUnsafe(disconnected, Effect.void);
+              });
+              Deferred.doneUnsafe(dispatched, Effect.void);
+            }),
+          ),
+          (server) =>
+            Effect.callback<void>((resume) => {
+              server.close(() => resume(Effect.void));
+              server.closeAllConnections();
+            }),
+        );
+        const address = yield* Effect.tryPromise(async (signal) => {
+          upstream.listen(0, "127.0.0.1");
+          await once(upstream, "listening", { signal });
+          const address = upstream.address();
+          if (address === null || typeof address === "string") {
+            throw new Error("Missing upstream test address.");
+          }
+          return address;
+        });
+        const stdin = Stream.make({
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-11-25",
+            capabilities: {},
+            clientInfo: { name: "stdin-close-test", version: "1.0.0" },
+          },
+        }).pipe(
+          Stream.concat(
+            Stream.make(
+              { method: "notifications/initialized" },
+              {
+                id: 2,
+                method: "tools/call",
+                params: {
+                  name: "get_item",
+                  arguments: { path: { id: "it_1" } },
+                },
+              },
+            ).pipe(Stream.onStart(Deferred.await(initialized))),
+          ),
+          // Ending this stream closes the pipe after the upstream call starts.
+          Stream.concat(
+            Stream.drain(Stream.fromEffect(Deferred.await(dispatched))),
+          ),
+          Stream.map(
+            (message) => `${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`,
+          ),
+          Stream.encodeText,
+        );
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const child = yield* spawner.spawn(
+          ChildProcess.make(process.execPath, [cli], {
+            cwd: projectRoot,
+            extendEnv: false,
+            env: {
+              MCP_TRANSPORT: "stdio",
+              MCP_OPENAPI_SPEC: "./examples/inventory.openapi.json",
+              MCP_API_BASE_URL: `http://127.0.0.1:${address.port}/`,
+              MCP_CREDENTIALS: '{"Key":"test-key"}',
+              MCP_TIMEOUT_MS: "60000",
+            },
+            stdin,
+          }),
+        );
+        const decodeResponse = Schema.decodeEffect(
+          Schema.fromJsonString(McpSchema.JsonRpcResponse),
+        );
+        const responses = child.stdout.pipe(
+          Stream.decodeText(),
+          Stream.splitLines,
+          Stream.mapEffect((line) => decodeResponse(line)),
+          Stream.tap(() => Deferred.succeed(initialized, undefined)),
+          Stream.runCollect,
+        );
+        const [messages, exitCode] = yield* Effect.all(
+          [responses, child.exitCode, Deferred.await(disconnected)],
+          { concurrency: "unbounded" },
+        );
+        expect(exitCode).toBe(0);
+        expect(messages.map((message) => message.id)).toEqual([1]);
+        expect(messages[0]).toMatchObject({
+          result: { protocolVersion: "2025-11-25" },
+        });
+      }).pipe(Effect.provide(NodeServices.layer), Effect.timeout("10 seconds")),
+    15_000,
   );
 });
