@@ -70,6 +70,20 @@ use `vp exec node --env-file=.env src/cli.ts inspect --json`.
 `vp run start --help` lists CLI options. **`vp run start check` checks your API spec;
 `vp run check` checks this project's code.**
 
+### OpenCode 2
+
+With `opencode serve` listening on `127.0.0.1:4096`, configure the adapter to
+load the published spec and use the password set on the OpenCode server.
+
+```dotenv
+MCP_OPENAPI_SPEC=https://opencode.ai/docs/openapi.json
+MCP_API_BASE_URL=http://127.0.0.1:4096
+MCP_BASIC_AUTH='opencode:replace-with-your-password'
+```
+
+Run `vp run start check` to see which operations are available. OpenCode's
+event streams and raw binary uploads are outside the adapter's supported subset.
+
 ## Connect an MCP client
 
 ### Try the offline fixture in Claude Code
@@ -168,6 +182,7 @@ API targets and remote specs require HTTPS, except loopback HTTP; redirects are 
 | `MCP_OPENAPI_SPEC`            | Required           | OpenAPI JSON/YAML file or HTTPS URL                            |
 | `MCP_API_BASE_URL`            | Spec's servers     | Optional target override                                       |
 | `MCP_CREDENTIALS`             | `{}`               | JSON object of security-scheme names to secrets                |
+| `MCP_BASIC_AUTH`              | Unset              | Basic `username:password` for operations without security      |
 | `MCP_TRANSPORT`               | `http`             | `http` or `stdio`                                              |
 | `MCP_METHODS`                 | `[]`               | JSON array of lowercase HTTP methods to expose                 |
 | `MCP_TAGS`                    | `[]`               | JSON array of operation tags to expose                         |
@@ -183,6 +198,10 @@ API targets and remote specs require HTTPS, except loopback HTTP; redirects are 
 | `MCP_MAX_RESPONSE_BYTES`      | `8388608`          | Maximum decoded upstream response bytes                        |
 | `MCP_MAX_REQUEST_BYTES`       | `8388608`          | Maximum MCP HTTP input and encoded upstream request body bytes |
 | `PORT`                        | `3000`             | Loopback HTTP port                                             |
+
+`MCP_BASIC_AUTH` requires `MCP_API_BASE_URL` and sends Basic auth only to that
+API target. For operations with declared security requirements, the adapter
+uses the corresponding `MCP_CREDENTIALS` entries.
 
 External references default off. `local` confines them to the entry file's
 canonical directory; `same-origin` confines them to its HTTPS/loopback origin.

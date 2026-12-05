@@ -8,6 +8,7 @@ import { Deferred, Effect, Schema, Stream } from "effect";
 import { McpSchema } from "effect/ai";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { describe, expect, it } from "@effect/vitest";
+import { API_RESPONSES } from "./test-fixtures.ts";
 
 const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -96,6 +97,83 @@ describe("Standalone stdio CLI", () => {
         });
       }),
   );
+
+  it("sends configured Basic auth to the API while honoring declared security", async () => {
+    const basicCredential = "opencode:páss:word";
+    const basicHeader = `Basic ${Buffer.from(basicCredential).toString("base64")}`;
+    const seen: Array<[string | undefined, string | undefined]> = [];
+    const spec = {
+      openapi: "3.1.0",
+      components: {
+        securitySchemes: { Token: { type: "http", scheme: "bearer" } },
+      },
+      security: [{ Token: [] }],
+      paths: {
+        "/api/info": {
+          get: { operationId: "info", security: [], responses: API_RESPONSES },
+        },
+        "/api/token": {
+          get: { operationId: "token", responses: API_RESPONSES },
+        },
+      },
+    };
+    const upstream = createServer((request, response) => {
+      seen.push([request.url, request.headers.authorization]);
+      response.setHeader("Content-Type", "application/json");
+      response.end(
+        JSON.stringify(request.url === "/openapi.json" ? spec : { ok: true }),
+      );
+    });
+    upstream.listen(0, "127.0.0.1");
+    try {
+      await once(upstream, "listening");
+      const address = upstream.address();
+      if (address === null || typeof address === "string") {
+        throw new Error("Missing upstream test address.");
+      }
+      const base = `http://127.0.0.1:${address.port}`;
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [cli],
+        env: {
+          MCP_TRANSPORT: "stdio",
+          MCP_OPENAPI_SPEC: `${base}/openapi.json`,
+          MCP_API_BASE_URL: base,
+          MCP_BASIC_AUTH: basicCredential,
+          MCP_CREDENTIALS: '{"Token":"private-test-token"}',
+        },
+      });
+      const client = new Client(
+        { name: "basic-auth-test", version: "1.0.0" },
+        { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+      );
+      try {
+        await client.connect(transport);
+        const tools = await client.listTools();
+        expect(JSON.stringify(tools)).not.toContain(basicHeader);
+        for (const name of ["info", "token"]) {
+          const result = await client.callTool({ name, arguments: {} });
+          expect(result.structuredContent).toEqual({ ok: true });
+        }
+        const specRequests = seen.filter(([path]) => path === "/openapi.json");
+        expect(specRequests.length).toBeGreaterThan(0);
+        expect(
+          specRequests.every(
+            ([, authorization]) => authorization === undefined,
+          ),
+        ).toBe(true);
+        expect(seen.filter(([path]) => path !== "/openapi.json")).toEqual([
+          ["/api/info", basicHeader],
+          ["/api/token", "Bearer private-test-token"],
+        ]);
+      } finally {
+        await client.close();
+      }
+    } finally {
+      upstream.close();
+      upstream.closeAllConnections();
+    }
+  });
 
   it.live(
     "aborts an active upstream request and exits when stdin closes",

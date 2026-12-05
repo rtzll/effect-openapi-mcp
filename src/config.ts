@@ -38,6 +38,7 @@ export const CREDENTIALS_SCHEMA = Schema.Record(
 );
 export type Credentials = typeof CREDENTIALS_SCHEMA.Type;
 const NO_CREDENTIALS: Credentials = {};
+export const BASIC_AUTH_PATTERN = /^[^:\r\n]*:[^\r\n]*$/;
 export const DEFAULT_SPEC_TIMEOUT_MS = 10_000;
 export const DEFAULT_MAX_REFERENCE_DOCUMENTS = 128;
 export const DEFAULT_MAX_REFERENCE_DEPTH = 64;
@@ -117,6 +118,23 @@ export const CONFIGURATION = Effect.gen(function* () {
     ).pipe(Config.withDefault(NO_CREDENTIALS)),
     "a JSON object mapping nonblank security scheme names to nonblank, single-line credential strings",
   );
+  const basicAuth = yield* readField(
+    "MCP_BASIC_AUTH",
+    Config.option(
+      Config.schema(
+        Schema.RedactedFromValue(
+          Schema.String.check(Schema.isPattern(BASIC_AUTH_PATTERN)),
+        ),
+        "MCP_BASIC_AUTH",
+      ),
+    ),
+    "a single-line username:password credential",
+  );
+  if (Option.isSome(basicAuth) && Option.isNone(baseUrl)) {
+    return yield* new ConfigurationError({
+      message: "MCP_BASIC_AUTH requires an explicit MCP_API_BASE_URL.",
+    });
+  }
   const requestHeaders = yield* readField(
     "MCP_REQUEST_HEADERS",
     Config.schema(
@@ -253,6 +271,7 @@ export const CONFIGURATION = Effect.gen(function* () {
   );
   return {
     openApiSpec,
+    ...(Option.isSome(basicAuth) ? { basicAuth: basicAuth.value } : {}),
     ...(Object.keys(requestHeaders).length > 0 ? { requestHeaders } : {}),
     ...(toolHeaders.length > 0 ? { toolHeaders } : {}),
     baseUrl,

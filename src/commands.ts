@@ -16,6 +16,7 @@ import { generatedTools } from "./tools.ts";
 const loadOptions = (configuration: Configuration) => ({
   baseUrl: Option.getOrUndefined(configuration.baseUrl),
   credentials: configuration.credentials,
+  basicAuth: configuration.basicAuth,
   methods: configuration.methods,
   tags: configuration.tags,
   maxSpecBytes: configuration.maxSpecBytes,

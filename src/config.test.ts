@@ -112,6 +112,21 @@ describe("Generic configuration", () => {
       );
     }),
   );
+  it.effect(
+    "requires an explicit target for standalone Basic authentication",
+    () =>
+      Effect.gen(function* () {
+        const failure = yield* Effect.flip(
+          readConfiguration({
+            ...SPEC,
+            MCP_BASIC_AUTH: "opencode:private-key",
+          }),
+        );
+        expect(failure.message).toBe(
+          "MCP_BASIC_AUTH requires an explicit MCP_API_BASE_URL.",
+        );
+      }),
+  );
   it.effect.each([
     { MCP_OPENAPI_SPEC: "" },
     { MCP_OPENAPI_SPEC: " " },
@@ -123,6 +138,9 @@ describe("Generic configuration", () => {
     { MCP_CREDENTIALS: '{"ApiKey":"private-key\\n"}' },
     { MCP_CREDENTIALS: '{"ApiKey":"private\\nkey"}' },
     { MCP_CREDENTIALS: "not-json" },
+    { MCP_BASIC_AUTH: "" },
+    { MCP_BASIC_AUTH: "private-key" },
+    { MCP_BASIC_AUTH: "opencode:private\nkey" },
     { PORT: "0" },
     { PORT: "65536" },
     { PORT: "1.5" },

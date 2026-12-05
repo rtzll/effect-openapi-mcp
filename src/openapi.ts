@@ -1,7 +1,11 @@
 import { isRequestHeaderName } from "./request-headers.ts";
 import { createHash } from "node:crypto";
 import { Redacted, Result, Schema } from "effect";
-import { normalizeBaseUrl, type Credentials } from "./config.ts";
+import {
+  BASIC_AUTH_PATTERN,
+  normalizeBaseUrl,
+  type Credentials,
+} from "./config.ts";
 import { OpenApiError, UnsupportedOperationError } from "./openapi-errors.ts";
 import {
   HTTP_METHODS,
@@ -81,6 +85,7 @@ export type CompileOptions = Readonly<{
   baseUrl?: URL;
   sourceUrl?: URL;
   credentials?: Credentials;
+  basicAuth?: Redacted.Redacted<string>;
   methods?: ReadonlyArray<HttpMethod>;
   tags?: ReadonlyArray<string>;
   parameterProfile?: ParameterProfile;
@@ -161,15 +166,30 @@ const securitySchemeFor = (document: OpenApiDocument, name: string) => {
       );
 };
 
+const basicAuthentication = (
+  scheme: string,
+  credential: string,
+): AuthenticationBinding => ({
+  scheme,
+  location: "header",
+  name: "Authorization",
+  value: Redacted.make(
+    `Basic ${Buffer.from(credential, "utf8").toString("base64")}`,
+  ),
+});
+
 const authenticationFor = (
   document: OpenApiDocument,
   operation: ApiOperation,
-  credentials: Credentials,
+  options: CompileOptions,
 ): ReadonlyArray<AuthenticationBinding> => {
   const requirements = operation.security ?? document.security;
   if (requirements.length === 0) {
-    return [];
+    return options.basicAuth === undefined
+      ? []
+      : [basicAuthentication("basic", Redacted.value(options.basicAuth))];
   }
+  const credentials = options.credentials ?? {};
   const reasons: string[] = [];
   for (const requirement of requirements) {
     try {
@@ -208,19 +228,13 @@ const authenticationFor = (
             scheme.type === "http" &&
             scheme.scheme?.toLowerCase() === "basic"
           ) {
-            if (!Redacted.value(credential).includes(":")) {
+            const value = Redacted.value(credential);
+            if (!value.includes(":")) {
               throw new UnsupportedOperationError(
                 `Basic credentials must be username:password for scheme: ${name}`,
               );
             }
-            return {
-              scheme: name,
-              location: "header",
-              name: "Authorization",
-              value: Redacted.make(
-                `Basic ${Buffer.from(Redacted.value(credential), "utf8").toString("base64")}`,
-              ),
-            };
+            return basicAuthentication(name, value);
           }
           if (scheme.type !== "apiKey") {
             throw new UnsupportedOperationError(
@@ -534,11 +548,7 @@ const compileOperation = (
   if (/[{}]/.test(path.replace(/\{[^{}]+\}/g, ""))) {
     throw new UnsupportedOperationError("Unbalanced path placeholders.");
   }
-  const authentication = authenticationFor(
-    document,
-    operation,
-    options.credentials ?? {},
-  );
+  const authentication = authenticationFor(document, operation, options);
   const baseUrl = serverFor(document, operation, inherited, options);
   const merged = new Map<string, ApiParameter>();
   for (const values of [inherited.parameters, operation.parameters]) {
@@ -927,6 +937,19 @@ export const analyzeOpenApi = (
   value: unknown,
   options: CompileOptions = {},
 ): OperationCatalog => {
+  if (options.basicAuth !== undefined) {
+    if (options.baseUrl === undefined) {
+      throw new OpenApiError({
+        message: "basicAuth requires an explicit baseUrl.",
+      });
+    }
+    if (!BASIC_AUTH_PATTERN.test(Redacted.value(options.basicAuth))) {
+      throw new OpenApiError({
+        message:
+          "basicAuth requires a single-line username:password credential.",
+      });
+    }
+  }
   if (
     typeof value === "object" &&
     value !== null &&
