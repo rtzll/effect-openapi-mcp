@@ -278,6 +278,11 @@ export const CONFIGURATION = Effect.gen(function* () {
     ).pipe(Config.withDefault({})),
     "a JSON object mapping query parameter names to a supported style and optional boolean explode",
   );
+  const wildcardPaths = yield* readField(
+    "MCP_WILDCARD_PATHS",
+    Config.Boolean("MCP_WILDCARD_PATHS").pipe(Config.withDefault(false)),
+    "a boolean such as true or false",
+  );
   return {
     openApiSpec,
     ...(Option.isSome(basicAuth) ? { basicAuth: basicAuth.value } : {}),
@@ -286,6 +291,7 @@ export const CONFIGURATION = Effect.gen(function* () {
     ...(Object.keys(queryParameterDefaults).length > 0
       ? { queryParameterDefaults }
       : {}),
+    ...(wildcardPaths ? { wildcardPaths } : {}),
     baseUrl,
     credentials,
     methods,

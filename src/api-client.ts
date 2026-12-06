@@ -29,6 +29,7 @@ import {
 } from "./bounded-text.ts";
 import {
   binaryMediaEssence,
+  concreteMediaEssence,
   isJsonMediaType,
   textResponseMediaEssence,
 } from "./media-type.ts";
@@ -123,6 +124,26 @@ export const makeApiClient = (
     for (const parameter of operation.parameters) {
       if (parameter.location === "path") {
         const value = parameterValue(arguments_.path, parameter.name);
+        if (parameter.wildcard) {
+          const segments = typeof value === "string" ? value.split("/") : [];
+          if (
+            segments.length === 0 ||
+            segments.some(
+              (segment) =>
+                segment === "" ||
+                segment === "." ||
+                segment === ".." ||
+                segment.includes("\\"),
+            )
+          ) {
+            throw new InvalidArguments({
+              message:
+                "Wildcard paths must be relative, with non-empty slash-separated segments and no dot segments or backslashes.",
+            });
+          }
+          path = path.slice(0, -1) + segments.map(encode).join("/");
+          continue;
+        }
         if (value === undefined) {
           continue;
         }
@@ -192,8 +213,9 @@ export const makeApiClient = (
           });
         }
       } else {
-        const location: never = parameter.location;
-        throw new Error("Unknown parameter location.", { cause: location });
+        throw new Error("Unknown parameter location.", {
+          cause: parameter satisfies never,
+        });
       }
     }
     // An explicit relative prefix keeps first-segment colons from becoming URL schemes.
@@ -387,15 +409,18 @@ export const makeApiClient = (
       }
       const contentType = response.headers["content-type"];
       if (responseMode === "binary") {
+        const declared = operation.responseBinaryContentTypes?.[responseKey];
+        const opaqueWildcard = declared?.includes("*/*") ?? false;
         const actual =
           contentType === undefined
             ? undefined
-            : binaryMediaEssence(contentType);
-        const declared = operation.responseBinaryContentTypes?.[responseKey];
+            : opaqueWildcard
+              ? concreteMediaEssence(contentType)
+              : binaryMediaEssence(contentType);
         if (
           actual === undefined ||
-          declared === undefined ||
-          !declared.some((type) => binaryMediaEssence(type) === actual)
+          (!opaqueWildcard &&
+            !declared?.some((type) => binaryMediaEssence(type) === actual))
         ) {
           return yield* new InvalidResponse({
             message: "The API returned an unsupported response media type.",

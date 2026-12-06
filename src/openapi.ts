@@ -27,6 +27,7 @@ import { compileFormBody, type FormBody } from "./form.ts";
 import { compileMultipartBody, type MultipartBody } from "./multipart.ts";
 import type { QueryEncoding } from "./parameter-encoding.ts";
 import {
+  binaryMediaEssence,
   isJsonMediaType,
   isTextResponseMediaType,
   selectRequestMediaType,
@@ -40,7 +41,13 @@ import {
 } from "./parameter-profile.ts";
 
 export type ParameterBinding =
-  | Readonly<{ name: string; location: "path" | "header"; explode: boolean }>
+  | Readonly<{
+      name: string;
+      location: "path";
+      explode: boolean;
+      wildcard?: true;
+    }>
+  | Readonly<{ name: string; location: "header"; explode: boolean }>
   | Readonly<{ name: string; location: "query"; encoding: QueryEncoding }>;
 export type OperationDescriptor = Readonly<{
   name: string;
@@ -91,6 +98,7 @@ export type CompileOptions = Readonly<{
   tags?: ReadonlyArray<string>;
   parameterProfile?: ParameterProfile;
   queryParameterDefaults?: QueryParameterDefaults;
+  wildcardPaths?: boolean;
   toolHeaders?: ReadonlyArray<string>;
 }>;
 export type AuthenticationBinding = Readonly<{
@@ -126,6 +134,7 @@ const FORBIDDEN_HEADERS = new Set([
   "content-type",
   "accept",
 ]);
+const WILDCARD_PARAMETER = "wildcard";
 // oxlint-disable-next-line no-control-regex -- Reject URL normalization of raw controls at the spec boundary.
 const UNSAFE_PATH_CHARACTERS = /[\\\s\u0000-\u001f]/;
 
@@ -718,6 +727,26 @@ const compileOperation = (
       );
     }
   }
+  const wildcardPath = options.wildcardPaths === true && path.endsWith("/*");
+  if (wildcardPath) {
+    if (groups.path.has(WILDCARD_PARAMETER)) {
+      throw new UnsupportedOperationError(
+        `Path parameter conflicts with the generated wildcard parameter: ${WILDCARD_PARAMETER}`,
+      );
+    }
+    groups.path.set(WILDCARD_PARAMETER, {
+      type: "string",
+      minLength: 1,
+      description: "Relative path with slash-separated segments.",
+    });
+    required.path.push(WILDCARD_PARAMETER);
+    bindings.push({
+      name: WILDCARD_PARAMETER,
+      location: "path",
+      explode: false,
+      wildcard: true,
+    });
+  }
   const properties = new Map<string, JsonValue>();
   const requiredGroups: string[] = [];
   for (const group of ["path", "query", "headers"] as const) {
@@ -872,7 +901,17 @@ const compileOperation = (
           : "binary";
       responses.set(status, mode);
       if (mode === "text") responseTextContentTypes.set(status, selected);
-      if (mode === "binary") responseBinaryContentTypes.set(status, selected);
+      if (mode === "binary") {
+        const opaqueWildcard =
+          wildcardPath &&
+          selected.some(
+            (type) => binaryMediaEssence(type) === "application/octet-stream",
+          );
+        responseBinaryContentTypes.set(
+          status,
+          opaqueWildcard ? [...selected, "*/*"] : selected,
+        );
+      }
     }
     if (selected.length === 0 && status !== "default") {
       throw new UnsupportedOperationError(
@@ -882,6 +921,13 @@ const compileOperation = (
     for (const type of selected) {
       responseContentTypes.add(type);
     }
+  }
+  if (
+    [...responseBinaryContentTypes.values()].some((types) =>
+      types.includes("*/*"),
+    )
+  ) {
+    responseContentTypes.add("*/*;q=0.1");
   }
   const rawName =
     operation.operationId ??

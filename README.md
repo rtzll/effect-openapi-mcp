@@ -80,11 +80,14 @@ MCP_OPENAPI_SPEC=https://opencode.ai/docs/openapi.json
 MCP_API_BASE_URL=http://127.0.0.1:4096
 MCP_BASIC_AUTH='opencode:replace-with-your-password'
 MCP_QUERY_DEFAULTS='{"location":{"style":"deepObject","explode":true}}'
+MCP_WILDCARD_PATHS=true
 ```
 
 The query default supplies the missing style for OpenCode's `location` parameters
-so they use `location[directory]`. Run `vp run start check` to see which
-operations compile.
+so they use `location[directory]`. The wildcard setting enables file paths for
+the artifact view and skill file tools. Supply the relative file path as
+`path.wildcard` alongside `path.artifactID` or `path.skillID`. Run
+`vp run start check` to see which operations compile.
 
 ## Connect an MCP client
 
@@ -196,6 +199,7 @@ API targets and remote specs require HTTPS, except loopback HTTP; redirects are 
 | `MCP_TOOL_HEADERS`            | `[]`               | Optional per-call header names exposed in tool inputs          |
 | `MCP_PARAMETER_PROFILE`       | `brackets-indexed` | Use `spec` for strict portable deepObject encoding             |
 | `MCP_QUERY_DEFAULTS`          | `{}`               | JSON map of query names to default `style` and `explode`       |
+| `MCP_WILDCARD_PATHS`          | `false`            | Expand trailing `/*` using a `path.wildcard` argument          |
 | `MCP_TIMEOUT_MS`              | `10000`            | Upstream deadline, including reading the response body         |
 | `MCP_MAX_SPEC_BYTES`          | `33554432`         | Total specification graph bytes                                |
 | `MCP_MAX_RESPONSE_BYTES`      | `8388608`          | Maximum decoded upstream response bytes                        |
@@ -221,6 +225,12 @@ strict portable encoding. That mode excludes operations with unsupported shapes.
 definitions omit `style`. Use `form`, `deepObject`, `spaceDelimited` or
 `pipeDelimited` and an optional boolean `explode`. Explicit `style` and `explode`
 take precedence. The parameter profile still governs validation and serialization.
+
+`MCP_WILDCARD_PATHS=true` treats trailing `/*` as a required relative path.
+Each slash-separated segment is encoded independently. Empty segments, dot
+segments, and backslashes are rejected. When a wildcard route declares an
+`application/octet-stream` response, the adapter returns bounded bytes as base64
+and reports the concrete upstream media type in `mimeType`.
 
 Indexed encoding preserves numeric map keys. Empty objects and arrays emit no
 fields; use an empty string when the API requires an explicit clearing value.

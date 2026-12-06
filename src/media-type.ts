@@ -1,3 +1,5 @@
+import { MIMEType } from "node:util";
+
 export const isJsonMediaType = (value: string): boolean => {
   if (/[\r\n]/.test(value)) {
     return false;
@@ -67,6 +69,15 @@ export const binaryMediaEssence = (value: string): string | undefined => {
   if (/[^\x20-\x7E]/.test(value)) return undefined;
   const match = /^\s*(application\/(?:pdf|octet-stream))\s*$/i.exec(value);
   return match?.[1]?.toLowerCase();
+};
+
+export const concreteMediaEssence = (value: string): string | undefined => {
+  try {
+    const { essence } = new MIMEType(value);
+    return essence.includes("*") ? undefined : essence;
+  } catch {
+    return undefined;
+  }
 };
 
 export const selectRequestMediaType = (

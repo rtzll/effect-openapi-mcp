@@ -3,10 +3,10 @@ import { Deferred, Effect, Fiber, Redacted, Stream } from "effect";
 import { NodeFileSystem } from "@effect/platform-node";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
-import { InvalidResponse, TimedOut } from "./api-errors.ts";
+import { InvalidArguments, InvalidResponse, TimedOut } from "./api-errors.ts";
 import { makeApiClient } from "./api-client.ts";
 import { compileOpenApi } from "./openapi.ts";
-import { findOperation } from "./test-fixtures.ts";
+import { accepts, findOperation } from "./test-fixtures.ts";
 import { CORPUS, readFixture } from "../scripts/corpus.ts";
 import { parseOpenApi } from "./catalog.ts";
 import { readBoundedBytes } from "./bounded-bytes.ts";
@@ -39,6 +39,84 @@ const responseClient = (
   );
 
 describe("Bounded binary responses", () => {
+  it.effect(
+    "expands opted-in file paths and preserves their concrete media type",
+    () =>
+      Effect.gen(function* () {
+        const spec = {
+          openapi: "3.1.0",
+          servers: [{ url: "https://files.example.com/v1" }],
+          paths: {
+            "/projects/{project}/files/*": {
+              get: {
+                operationId: "read_file",
+                parameters: [
+                  { name: "project", in: "path", schema: { type: "string" } },
+                ],
+                responses: {
+                  "200": { content: { "application/octet-stream": {} } },
+                },
+              },
+            },
+          },
+        };
+        const literal = findOperation(compileOpenApi(spec), "read_file");
+        const wildcard = findOperation(
+          compileOpenApi(spec, { wildcardPaths: true }),
+          "read_file",
+        );
+        expect(literal.parameters.map(({ name }) => name)).toEqual(["project"]);
+        expect(accepts(wildcard, { path: { project: "example" } })).toBe(false);
+        const args = {
+          path: { project: "example", wildcard: "assets/café #?.css" },
+        };
+        expect(accepts(wildcard, args)).toBe(true);
+
+        const bytes = new Uint8Array([0, 128, 255]);
+        let dispatched = 0;
+        const api = makeApiClient(
+          HttpClient.make((request) =>
+            Effect.sync(() => {
+              dispatched++;
+              expect(request.url).toBe(
+                "https://files.example.com/v1/projects/example/files/assets/caf%C3%A9%20%23%3F.css",
+              );
+              expect(request.headers.accept).toBe(
+                "application/octet-stream, */*;q=0.1",
+              );
+              return HttpClientResponse.fromWeb(
+                request,
+                new Response(bytes, {
+                  headers: { "Content-Type": "text/css; charset=utf-8" },
+                }),
+              );
+            }),
+          ),
+          10_000,
+          bytes.length,
+        );
+        expect(yield* api.execute(wildcard, args)).toEqual({
+          mimeType: "text/css",
+          dataBase64: "AID/",
+        });
+        for (const path of [
+          "",
+          "/index.css",
+          "assets//index.css",
+          "assets/../index.css",
+          "assets\\index.css",
+        ]) {
+          expect(
+            yield* Effect.flip(
+              api.execute(wildcard, {
+                path: { project: "example", wildcard: path },
+              }),
+            ),
+          ).toBeInstanceOf(InvalidArguments);
+        }
+        expect(dispatched).toBe(1);
+      }),
+  );
   it.effect(
     "collects tiny and empty chunks without retaining a chunk list",
     () =>

@@ -155,6 +155,7 @@ describe("Generic configuration", () => {
     { MCP_MAX_REFERENCE_DEPTH: "257" },
     { MCP_MAX_REFERENCE_DEPTH: "1.5" },
     { MCP_PARAMETER_PROFILE: "brackets" },
+    { MCP_WILDCARD_PATHS: "sometimes" },
     { MCP_QUERY_DEFAULTS: '{"location":{"style":"simple"}}' },
     {
       MCP_QUERY_DEFAULTS:
