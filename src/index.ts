@@ -30,4 +30,5 @@ export { AdapterConfig, ConfigurationError } from "./config.ts";
 export type { Configuration, Credentials, ReferencesMode } from "./config.ts";
 export { SseResponse } from "./sse.ts";
 export type { SseEvent } from "./sse.ts";
+export type { WebSocketMessage } from "./websocket.ts";
 export { OpenApiError, SpecLoadError } from "./openapi-errors.ts";

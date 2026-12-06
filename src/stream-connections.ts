@@ -18,29 +18,34 @@ const MESSAGES_PER_READ = 16;
 const READ_WAIT = "2 seconds";
 const CONNECTION_LIFETIME = "5 minutes";
 
-type Connection<Message> = {
+type Channel<Message, Session> = Readonly<{
+  stream: Stream.Stream<Message, ApiFailure>;
+  session: Session;
+}>;
+type Connection<Message, Session> = {
   readonly queue: Queue.Queue<Message, ApiFailure | Cause.Done>;
   reading: boolean;
   fiber?: Fiber.Fiber<void>;
+  channel?: Channel<Message, Session>;
 };
 
 /** Owns live upstream connections independently of individual MCP calls. */
-export const makeStreamConnections = <Message>(label: string) =>
+export const makeStreamConnections = <Message, Session>(label: string) =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
-    const connections = new Map<string, Connection<Message>>();
+    const connections = new Map<string, Connection<Message, Session>>();
     const unknownConnection = () =>
       new InvalidArguments({
         message: `Unknown or expired ${label} connection.`,
       });
-    const stop = (connection: Connection<Message>) =>
+    const stop = (connection: Connection<Message, Session>) =>
       connection.fiber === undefined
         ? Effect.void
         : Fiber.interrupt(connection.fiber);
 
     const open = (
       start: Effect.Effect<
-        { stream: Stream.Stream<Message, ApiFailure> } | { result: JsonObject },
+        Channel<Message, Session> | { result: JsonObject },
         ApiFailure,
         Scope.Scope
       >,
@@ -53,7 +58,7 @@ export const makeStreamConnections = <Message>(label: string) =>
           );
           const ready = yield* Deferred.make<JsonObject, ApiFailure>();
           const id = randomUUID();
-          const connection: Connection<Message> = {
+          const connection: Connection<Message, Session> = {
             queue,
             reading: false,
           };
@@ -75,6 +80,7 @@ export const makeStreamConnections = <Message>(label: string) =>
                 yield* Deferred.succeed(ready, channel.result);
                 return false;
               }
+              connection.channel = channel;
               yield* Deferred.succeed(ready, handle(id));
               yield* Stream.runForEach(channel.stream, (message) =>
                 Queue.offer(queue, message),
@@ -83,6 +89,11 @@ export const makeStreamConnections = <Message>(label: string) =>
               return true;
             }),
           ).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                delete connection.channel;
+              }),
+            ),
             Effect.catch((error) =>
               Effect.gen(function* () {
                 if (yield* Deferred.fail(ready, error)) return false;
@@ -156,6 +167,19 @@ export const makeStreamConnections = <Message>(label: string) =>
         );
       });
 
+    const session = (id: string) =>
+      Effect.suspend(() => {
+        const connection = connections.get(id);
+        if (connection === undefined) return Effect.fail(unknownConnection());
+        if (connection.channel === undefined)
+          return Effect.fail(
+            new InvalidArguments({
+              message: `The ${label} connection is closed.`,
+            }),
+          );
+        return Effect.succeed(connection.channel.session);
+      });
+
     const close = (id: string) =>
       Effect.gen(function* () {
         const connection = connections.get(id);
@@ -164,7 +188,7 @@ export const makeStreamConnections = <Message>(label: string) =>
         return { closed: true };
       });
 
-    return { open, read, close };
+    return { open, read, session, close };
   });
 
 export const availableToolName = (

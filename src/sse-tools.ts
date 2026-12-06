@@ -16,7 +16,7 @@ export const makeSseTools = Effect.fnUntraced(function* (
   openResponse: NonNullable<ApiClient["openResponse"]>,
   operationNames: ReadonlyArray<string>,
 ) {
-  const connections = yield* makeStreamConnections<SseEvent>("SSE");
+  const connections = yield* makeStreamConnections<SseEvent, undefined>("SSE");
   const readName = availableToolName("openapi_sse_read", operationNames);
   const closeName = availableToolName("openapi_sse_close", operationNames);
   const tools = [
@@ -40,7 +40,7 @@ export const makeSseTools = Effect.fnUntraced(function* (
       openResponse(operation, input).pipe(
         Effect.map((response) =>
           response instanceof SseResponse
-            ? { stream: response.events }
+            ? { stream: response.events, session: undefined }
             : { result: structuredResult(response) },
         ),
       ),

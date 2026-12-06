@@ -113,6 +113,7 @@ const OPERATION_SCHEMA = Schema.Struct({
   ),
   security: SECURITY_SCHEMA.pipe(Schema.optionalKey),
   "x-mcp-read-only": Schema.Boolean.pipe(Schema.optionalKey),
+  "x-websocket": Schema.Boolean.pipe(Schema.optionalKey),
 });
 export type ApiOperation = typeof OPERATION_SCHEMA.Type;
 

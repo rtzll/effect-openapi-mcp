@@ -37,6 +37,7 @@ import {
 } from "./media-type.ts";
 import { ByteReadError, readBoundedBytes } from "./bounded-bytes.ts";
 import { readSse, SseResponse } from "./sse.ts";
+import { connectWebSocket } from "./websocket.ts";
 import {
   ApiRejected,
   InvalidArguments,
@@ -341,24 +342,69 @@ export const makeApiClient = (
       operation.body.contentType,
     );
   };
+  const buildRequest = (
+    operation: OperationDescriptor,
+    arguments_: OperationArguments,
+  ) =>
+    Effect.try({
+      try: () => serialize(operation, arguments_),
+      catch: (error) =>
+        error instanceof InvalidArguments
+          ? error
+          : new InvalidArguments({
+              message: "Could not encode the tool arguments.",
+            }),
+    });
+
+  const openWebSocket = Effect.fn("openapi.websocket")(function* (
+    operation: OperationDescriptor,
+    arguments_: OperationArguments,
+  ) {
+    if (operation.websocket !== true || arguments_.body !== undefined) {
+      return yield* new InvalidArguments({
+        message:
+          "WebSocket operations require a declared upgrade without a request body.",
+      });
+    }
+    const request = yield* buildRequest(operation, arguments_);
+    const headers = { ...request.headers };
+    delete headers.accept;
+    if (
+      Object.keys(headers).some(
+        (name) => name !== "authorization" && !isRequestHeaderName(name),
+      )
+    ) {
+      return yield* new InvalidArguments({
+        message: "A request header conflicts with the WebSocket handshake.",
+      });
+    }
+    const url = new URL(request.url);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return yield* connectWebSocket(
+      url.href,
+      headers,
+      timeoutMs,
+      maxRequestBytes,
+      maxResponseBytes,
+    );
+  });
+
   const openResponse = Effect.fn("openapi.request")(
     function* (
       operation: OperationDescriptor,
       arguments_: OperationArguments,
     ): Effect.fn.Return<JsonValue | SseResponse, ApiFailure, Scope.Scope> {
+      if (operation.websocket) {
+        return yield* new InvalidArguments({
+          message:
+            "WebSocket operations require openWebSocket in a live scope.",
+        });
+      }
       yield* Effect.annotateCurrentSpan({
         "openapi.operation": operation.name,
         "http.request.method": METHODS[operation.method],
       });
-      const request = yield* Effect.try({
-        try: () => serialize(operation, arguments_),
-        catch: (error) =>
-          error instanceof InvalidArguments
-            ? error
-            : new InvalidArguments({
-                message: "Could not encode the tool arguments.",
-              }),
-      });
+      const request = yield* buildRequest(operation, arguments_);
       const response = yield* HttpClient.withScope(httpClient)
         .execute(request)
         .pipe(
@@ -531,11 +577,11 @@ export const makeApiClient = (
         ),
       ),
     );
-  return { execute, openResponse };
+  return { execute, openResponse, openWebSocket };
 };
 type NativeApiClient = ReturnType<typeof makeApiClient>;
 export type ApiClient = Pick<NativeApiClient, "execute"> &
-  Partial<Pick<NativeApiClient, "openResponse">>;
+  Partial<Pick<NativeApiClient, "openResponse" | "openWebSocket">>;
 export class HttpApi extends Context.Service<HttpApi, ApiClient>()(
   "openapi-mcp/HttpApi",
 ) {

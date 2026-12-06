@@ -820,7 +820,7 @@ export const bundleOpenApi = <E, R>(
             );
           else if (record(entry) && entry.security !== undefined)
             yield* visitSecurity(entry.security, root, depth);
-          if (record(value.responses)) {
+          if (record(value.responses) && value["x-websocket"] !== true) {
             const responses: [string, JsonValue][] = [];
             for (const [status, response] of Object.entries(value.responses))
               responses.push([

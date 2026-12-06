@@ -89,7 +89,10 @@ the artifact view and skill file tools. Supply the relative file path as
 `path.wildcard` alongside `path.artifactID` or `path.skillID`. Run
 `vp run start check` to see which operations compile. The blob and file-write
 tools accept `body.dataBase64` for their raw upload bytes. The event and session-log
-tools return SSE stream handles.
+tools return SSE stream handles. Routes marked `x-websocket: true` open
+WebSockets. The browser-tunnel route also needs an OpenCode attachment ticket.
+Allow the header with `MCP_TOOL_HEADERS='["x-opencode-browser-ticket"]'` and pass
+the ticket in the tool's `headers` object.
 
 ## Connect an MCP client
 
@@ -326,6 +329,33 @@ bytes per connection. Treat stream handles as private. The adapter leaves cursor
 selection and reconnection to the caller. Library clients can call
 `makeApiClient(...).openResponse` within an Effect scope and consume the resulting
 `SseResponse.events` stream in that scope.
+
+### WebSockets
+
+An OpenAPI GET operation marked `x-websocket: true` opens a WebSocket using the
+operation's declared path, query, headers, and authentication. The adapter uses
+`wss:` for HTTPS targets and `ws:` for loopback HTTP. It rejects redirects.
+
+The opening tool returns a `socketId` and the names of its read, send, and close
+tools. Pass the ID to the read or close tool. Send a text or binary message with
+one of these argument objects:
+
+```json
+{ "socketId": "…", "message": { "type": "text", "text": "hello" } }
+```
+
+```json
+{ "socketId": "…", "message": { "type": "binary", "dataBase64": "AAH/gA==" } }
+```
+
+Reads return up to 16 messages with their original text or binary type. The
+adapter keeps up to eight WebSockets open for up to five minutes, applies
+`MCP_MAX_REQUEST_BYTES` to outgoing messages, and applies
+`MCP_MAX_RESPONSE_BYTES` to received bytes per socket. Treat socket handles as
+private. Callers handle any application protocol carried by the messages,
+including reverse MCP, terminal input, and machine or browser attachment
+protocols. Library clients can use `makeApiClient(...).openWebSocket` within an
+Effect scope to receive the message stream and send function.
 
 Uploads to a presigned URL returned by an earlier API call require a separate
 workflow. Generated tools use the specification's servers or the configured

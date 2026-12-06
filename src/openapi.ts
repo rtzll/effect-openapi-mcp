@@ -57,6 +57,7 @@ export type OperationDescriptor = Readonly<{
   name: string;
   method: HttpMethod;
   path: string;
+  websocket?: true;
   description: string;
   parametersSchema: ReturnType<ReturnType<typeof makeParameterImporter>>;
   baseUrl: URL;
@@ -538,6 +539,7 @@ const compileOperation = (
   options: CompileOptions,
   importParameters: ReturnType<typeof makeParameterImporter>,
 ): OperationDescriptor => {
+  const websocket = operation["x-websocket"] === true;
   if (operation.$ref !== undefined) {
     throw new UnsupportedOperationError(
       "Referenced operations are not supported; supply a bundled OpenAPI document.",
@@ -557,6 +559,11 @@ const compileOperation = (
   if (method === "trace") {
     throw new UnsupportedOperationError(
       "TRACE is not supported by the HTTP client.",
+    );
+  }
+  if (websocket && (method !== "get" || operation.requestBody !== undefined)) {
+    throw new UnsupportedOperationError(
+      "WebSocket upgrades require GET without a request body.",
     );
   }
   if (
@@ -877,7 +884,9 @@ const compileOperation = (
   const responses = new Map<string, ResponseMode>();
   const responseTextContentTypes = new Map<string, ReadonlyArray<string>>();
   const responseBinaryContentTypes = new Map<string, ReadonlyArray<string>>();
-  for (const [status, response] of Object.entries(operation.responses)) {
+  for (const [status, response] of websocket
+    ? []
+    : Object.entries(operation.responses)) {
     if (!/^2\d\d$/.test(status) && status !== "2XX" && status !== "default") {
       continue;
     }
@@ -964,11 +973,13 @@ const compileOperation = (
     additionalProperties: false,
   };
   const parametersSchema = importParameters(inputSchema);
-  const readOnly = operation["x-mcp-read-only"] ?? METHOD_READ_ONLY[method];
+  const readOnly =
+    operation["x-mcp-read-only"] ?? (!websocket && METHOD_READ_ONLY[method]);
   return {
     name,
     method,
     path,
+    ...(websocket ? { websocket: true } : {}),
     parametersSchema,
     baseUrl,
     parameters: bindings,
@@ -999,6 +1010,11 @@ const compileOperation = (
         : [
             "Binary responses return an object with mimeType and base64-encoded dataBase64.",
           ]),
+      ...(websocket
+        ? [
+            "Opens a WebSocket and returns a handle with tools to read, send, and close messages.",
+          ]
+        : []),
       ...([...responses.values()].includes("sse")
         ? [
             "SSE responses return a stream handle with tools to read events and close the connection.",
@@ -1009,8 +1025,8 @@ const compileOperation = (
       .join("\n\n"),
     annotations: {
       readOnlyHint: readOnly,
-      destructiveHint: !readOnly,
-      idempotentHint: readOnly || METHOD_IDEMPOTENT[method],
+      destructiveHint: !websocket && !readOnly,
+      idempotentHint: !websocket && (readOnly || METHOD_IDEMPOTENT[method]),
       openWorldHint: true,
     },
   };

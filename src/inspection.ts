@@ -24,6 +24,7 @@ export const inspectCatalog = Effect.fn("openapi.inspect")(function* (
         ),
         annotations: operation.annotations,
         serialization: {
+          ...(operation.websocket ? { transport: "websocket" } : {}),
           parameters: operation.parameters,
           body: operation.body,
           responses: operation.responses,
