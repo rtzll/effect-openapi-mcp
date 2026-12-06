@@ -25,10 +25,12 @@ import { parameterShapes } from "./parameter-shape.ts";
 import { assertTextInput } from "./text-schema.ts";
 import { compileFormBody, type FormBody } from "./form.ts";
 import { compileMultipartBody, type MultipartBody } from "./multipart.ts";
+import { compileBinaryBody } from "./binary-request.ts";
 import type { QueryEncoding } from "./parameter-encoding.ts";
 import {
   binaryMediaEssence,
   isJsonMediaType,
+  isTextMediaType,
   isTextResponseMediaType,
   selectRequestMediaType,
   selectResponseMediaTypes,
@@ -67,6 +69,7 @@ export type OperationDescriptor = Readonly<{
         multipart: MultipartBody;
       }>
     | Readonly<{ mode: "text"; contentType: string }>
+    | Readonly<{ mode: "binary"; contentType: string }>
     | undefined;
   responseContentTypes: ReadonlyArray<string>;
   responses: Readonly<Record<string, "json" | "text" | "binary" | "empty">>;
@@ -803,10 +806,8 @@ const compileOperation = (
           "Sequential request media with itemSchema is not supported.",
         );
       }
-      const text =
-        !isJsonMediaType(contentType) &&
-        contentType !== "application/x-www-form-urlencoded" &&
-        contentType !== "multipart/form-data";
+      const binary = binaryMediaEssence(contentType) !== undefined;
+      const text = isTextMediaType(contentType);
       const multipart =
         contentType === "multipart/form-data"
           ? compileMultipartBody(
@@ -816,8 +817,15 @@ const compileOperation = (
               options.parameterProfile ?? DEFAULT_PARAMETER_PROFILE,
             )
           : undefined;
-      const schema =
-        multipart?.schema ?? media.schema ?? (text ? { type: "string" } : true);
+      const schema = binary
+        ? compileBinaryBody(
+            media,
+            document.components.schemas,
+            document.openapi,
+          )
+        : (multipart?.schema ??
+          media.schema ??
+          (text ? { type: "string" } : true));
       if (text)
         assertTextInput(
           schema,
@@ -825,23 +833,30 @@ const compileOperation = (
           document.components.schemas,
           document.openapi,
         );
-      bodyDescriptor =
-        multipart !== undefined
-          ? { mode: "multipart", contentType, multipart: multipart.descriptor }
-          : isJsonMediaType(contentType)
-            ? { mode: "json", contentType }
-            : text
-              ? { mode: "text", contentType }
-              : {
-                  mode: "form",
-                  contentType,
-                  form: compileFormBody(
-                    media,
-                    document.components.schemas,
-                    document.openapi,
-                    options.parameterProfile ?? DEFAULT_PARAMETER_PROFILE,
-                  ),
-                };
+      if (binary) {
+        bodyDescriptor = { mode: "binary", contentType };
+      } else if (multipart !== undefined) {
+        bodyDescriptor = {
+          mode: "multipart",
+          contentType,
+          multipart: multipart.descriptor,
+        };
+      } else if (isJsonMediaType(contentType)) {
+        bodyDescriptor = { mode: "json", contentType };
+      } else if (text) {
+        bodyDescriptor = { mode: "text", contentType };
+      } else {
+        bodyDescriptor = {
+          mode: "form",
+          contentType,
+          form: compileFormBody(
+            media,
+            document.components.schemas,
+            document.openapi,
+            options.parameterProfile ?? DEFAULT_PARAMETER_PROFILE,
+          ),
+        };
+      }
       properties.set(
         "body",
         body.description === undefined

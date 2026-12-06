@@ -34,7 +34,7 @@ it.live(
           ]),
         ),
       });
-      expect(catalog.operations).toHaveLength(3504);
+      expect(catalog.operations).toHaveLength(3506);
       yield* Effect.gen(function* () {
         const server = yield* HttpServer.HttpServer;
         const endpoint = new URL(

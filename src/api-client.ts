@@ -14,6 +14,7 @@ import {
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { encodeFormBody } from "./form.ts";
 import { encodeMultipartBody } from "./multipart.ts";
+import { encodeBinaryBody } from "./binary-request.ts";
 import {
   encodeParameter,
   encodeStyled,
@@ -292,6 +293,13 @@ export const makeApiClient = (
         request,
         encoded.bytes,
         encoded.contentType,
+      );
+    }
+    if (operation.body.mode === "binary") {
+      return HttpClientRequest.bodyUint8Array(
+        request,
+        encodeBinaryBody(arguments_.body, maxRequestBytes),
+        operation.body.contentType,
       );
     }
     if (operation.body.mode === "text") {

@@ -15,16 +15,10 @@
         "operationsSha256": "5a167cdd128ff92f1cc2029d6bc0dfd33adc1590809928bffee9c5b79576b0e2"
       },
       "tools": {
-        "count": 18,
-        "catalogSha256": "f313484ba6ae9cca915696071dc0059acb2f35d3cf50fbf99a80332f19ba9c09"
+        "count": 19,
+        "catalogSha256": "54b605362a11afbc78c4ca765b3a4e0f11e7a430eaf5d156e5dbfe13a67da2d7"
       },
-      "unsupported": [
-        {
-          "method": "post",
-          "path": "/pet/{petId}/uploadImage",
-          "reason": "Unsupported request media type: application/octet-stream"
-        }
-      ],
+      "unsupported": [],
       "exportFailures": [],
       "problems": []
     }
@@ -45,16 +39,10 @@
         "operationsSha256": "5a167cdd128ff92f1cc2029d6bc0dfd33adc1590809928bffee9c5b79576b0e2"
       },
       "tools": {
-        "count": 18,
-        "catalogSha256": "f313484ba6ae9cca915696071dc0059acb2f35d3cf50fbf99a80332f19ba9c09"
+        "count": 19,
+        "catalogSha256": "54b605362a11afbc78c4ca765b3a4e0f11e7a430eaf5d156e5dbfe13a67da2d7"
       },
-      "unsupported": [
-        {
-          "method": "post",
-          "path": "/pet/{petId}/uploadImage",
-          "reason": "Unsupported request media type: application/octet-stream"
-        }
-      ],
+      "unsupported": [],
       "exportFailures": [],
       "problems": []
     }
@@ -75,8 +63,8 @@
         "operationsSha256": "acc8882fd65f320c655b452477473dab73aa9c421d7309fe5c3c1a38c3cb1233"
       },
       "tools": {
-        "count": 1229,
-        "catalogSha256": "4af25e3e1812b8dab47fc83561f8edc602f602f1e5054649d5d9b9252bf0d5c7"
+        "count": 1230,
+        "catalogSha256": "f434131dbfaa677935662f3f0f2cd3d8494d23cf7beea5f0f42e8a88211d5be4"
       },
       "unsupported": [
         {
@@ -88,11 +76,6 @@
           "method": "get",
           "path": "/repos/{owner}/{repo}/contents/{path}",
           "reason": "Read HTTP methods with request bodies are not supported."
-        },
-        {
-          "method": "post",
-          "path": "/repos/{owner}/{repo}/releases/{release_id}/assets",
-          "reason": "Unsupported request media type: application/octet-stream"
         }
       ],
       "exportFailures": [],
@@ -115,8 +98,8 @@
         "operationsSha256": "acc8882fd65f320c655b452477473dab73aa9c421d7309fe5c3c1a38c3cb1233"
       },
       "tools": {
-        "count": 1229,
-        "catalogSha256": "4af25e3e1812b8dab47fc83561f8edc602f602f1e5054649d5d9b9252bf0d5c7"
+        "count": 1230,
+        "catalogSha256": "f434131dbfaa677935662f3f0f2cd3d8494d23cf7beea5f0f42e8a88211d5be4"
       },
       "unsupported": [
         {
@@ -128,11 +111,6 @@
           "method": "get",
           "path": "/repos/{owner}/{repo}/contents/{path}",
           "reason": "Read HTTP methods with request bodies are not supported."
-        },
-        {
-          "method": "post",
-          "path": "/repos/{owner}/{repo}/releases/{release_id}/assets",
-          "reason": "Unsupported request media type: application/octet-stream"
         }
       ],
       "exportFailures": [],
@@ -155,8 +133,8 @@
         "operationsSha256": "acc8882fd65f320c655b452477473dab73aa9c421d7309fe5c3c1a38c3cb1233"
       },
       "tools": {
-        "count": 1229,
-        "catalogSha256": "b255e4033627a6da5771a91cca1e8a36823851c3713308add846fcee6118afbd"
+        "count": 1230,
+        "catalogSha256": "55e05219da98bfcb99ed286d98f6f6f7d7353f0691c6203d1f02523675924474"
       },
       "unsupported": [
         {
@@ -168,11 +146,6 @@
           "method": "get",
           "path": "/repos/{owner}/{repo}/contents/{path}",
           "reason": "Read HTTP methods with request bodies are not supported."
-        },
-        {
-          "method": "post",
-          "path": "/repos/{owner}/{repo}/releases/{release_id}/assets",
-          "reason": "Unsupported request media type: application/octet-stream"
         }
       ],
       "exportFailures": [],
@@ -195,8 +168,8 @@
         "operationsSha256": "acc8882fd65f320c655b452477473dab73aa9c421d7309fe5c3c1a38c3cb1233"
       },
       "tools": {
-        "count": 1229,
-        "catalogSha256": "b255e4033627a6da5771a91cca1e8a36823851c3713308add846fcee6118afbd"
+        "count": 1230,
+        "catalogSha256": "55e05219da98bfcb99ed286d98f6f6f7d7353f0691c6203d1f02523675924474"
       },
       "unsupported": [
         {
@@ -208,11 +181,6 @@
           "method": "get",
           "path": "/repos/{owner}/{repo}/contents/{path}",
           "reason": "Read HTTP methods with request bodies are not supported."
-        },
-        {
-          "method": "post",
-          "path": "/repos/{owner}/{repo}/releases/{release_id}/assets",
-          "reason": "Unsupported request media type: application/octet-stream"
         }
       ],
       "exportFailures": [],
@@ -3575,8 +3543,8 @@
         "operationsSha256": "ce199320637a5b445a6270ca62ff8eb5ce149ffa8eb27616505e6457d900045b"
       },
       "tools": {
-        "count": 3504,
-        "catalogSha256": "583c821dbbef1f449656fa011c2e116a5da1c1e53e547d797695a9cb4171fab2"
+        "count": 3506,
+        "catalogSha256": "c4a635fe47450044ce617848ae00b2adcf8b06979f4348a2bca277eaed79101c"
       },
       "unsupported": [
         {
@@ -3768,16 +3736,6 @@
           "method": "get",
           "path": "/accounts/{account_id}/dex/commands/{command_id}/downloads/{filename}",
           "reason": "Unsupported response media type: application/zip"
-        },
-        {
-          "method": "post",
-          "path": "/accounts/{account_id}/dlp/datasets/{dataset_id}/upload/{version}",
-          "reason": "Unsupported request media type: application/octet-stream"
-        },
-        {
-          "method": "post",
-          "path": "/accounts/{account_id}/dlp/datasets/{dataset_id}/versions/{version}/entries/{entry_id}",
-          "reason": "Unsupported request media type: application/octet-stream"
         },
         {
           "method": "put",
@@ -4315,8 +4273,8 @@
         "operationsSha256": "ce199320637a5b445a6270ca62ff8eb5ce149ffa8eb27616505e6457d900045b"
       },
       "tools": {
-        "count": 3504,
-        "catalogSha256": "583c821dbbef1f449656fa011c2e116a5da1c1e53e547d797695a9cb4171fab2"
+        "count": 3506,
+        "catalogSha256": "c4a635fe47450044ce617848ae00b2adcf8b06979f4348a2bca277eaed79101c"
       },
       "unsupported": [
         {
@@ -4508,16 +4466,6 @@
           "method": "get",
           "path": "/accounts/{account_id}/dex/commands/{command_id}/downloads/{filename}",
           "reason": "Unsupported response media type: application/zip"
-        },
-        {
-          "method": "post",
-          "path": "/accounts/{account_id}/dlp/datasets/{dataset_id}/upload/{version}",
-          "reason": "Unsupported request media type: application/octet-stream"
-        },
-        {
-          "method": "post",
-          "path": "/accounts/{account_id}/dlp/datasets/{dataset_id}/versions/{version}/entries/{entry_id}",
-          "reason": "Unsupported request media type: application/octet-stream"
         },
         {
           "method": "put",
@@ -5359,16 +5307,10 @@
         "operationsSha256": "5b94b68941b2ba5678dbb5b46e561b7d08fb5bab706bdc35fccbf68955328d66"
       },
       "tools": {
-        "count": 756,
-        "catalogSha256": "6e8f10412bea9b0ba950babf3f193937e102979829e4f42b95979c6f2a281a3c"
+        "count": 757,
+        "catalogSha256": "9bc816ec201e3f49e286de0623ea3c951682ddbfe55be08f47369b410569d762"
       },
-      "unsupported": [
-        {
-          "method": "put",
-          "path": "/<upload_url>",
-          "reason": "Unsupported request media type: application/octet-stream"
-        }
-      ],
+      "unsupported": [],
       "exportFailures": [],
       "problems": []
     }
@@ -5389,16 +5331,10 @@
         "operationsSha256": "5b94b68941b2ba5678dbb5b46e561b7d08fb5bab706bdc35fccbf68955328d66"
       },
       "tools": {
-        "count": 756,
-        "catalogSha256": "6e8f10412bea9b0ba950babf3f193937e102979829e4f42b95979c6f2a281a3c"
+        "count": 757,
+        "catalogSha256": "9bc816ec201e3f49e286de0623ea3c951682ddbfe55be08f47369b410569d762"
       },
-      "unsupported": [
-        {
-          "method": "put",
-          "path": "/<upload_url>",
-          "reason": "Unsupported request media type: application/octet-stream"
-        }
-      ],
+      "unsupported": [],
       "exportFailures": [],
       "problems": []
     }

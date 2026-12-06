@@ -86,7 +86,8 @@ export const selectRequestMediaType = (
   types.find(isJsonMediaType) ??
   types.find((type) => type === "application/x-www-form-urlencoded") ??
   types.find(isTextMediaType) ??
-  types.find((type) => type === "multipart/form-data");
+  types.find((type) => type === "multipart/form-data") ??
+  types.find((type) => binaryMediaEssence(type) !== undefined);
 
 export const selectResponseMediaTypes = (
   types: ReadonlyArray<string>,

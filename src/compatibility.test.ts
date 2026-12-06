@@ -8,9 +8,9 @@ import { PUBLIC_SPECS, readPublicSpec } from "./public-fixtures.ts";
 import { HTTP_METHODS } from "./openapi-types.ts";
 
 const EXPOSED = {
-  "petstore-3.0.yaml": 18,
-  "github-3.0.json.gz": 1229,
-  "github-3.1.json.gz": 1229,
+  "petstore-3.0.yaml": 19,
+  "github-3.0.json.gz": 1230,
+  "github-3.1.json.gz": 1230,
   "oai-query-3.2.yaml": 1,
   "oai-tags-3.2.yaml": 4,
 } satisfies Record<(typeof PUBLIC_SPECS)[number], number>;

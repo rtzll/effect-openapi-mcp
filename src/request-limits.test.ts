@@ -4,7 +4,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { makeApiClient } from "./api-client.ts";
 import { InvalidArguments } from "./api-errors.ts";
 import { compileOpenApi } from "./openapi.ts";
-import { findOperation } from "./test-fixtures.ts";
+import { accepts, findOperation } from "./test-fixtures.ts";
 import type { JsonValue } from "./openapi-types.ts";
 
 const operation = (contentType: string, schema: unknown) =>
@@ -18,7 +18,9 @@ const operation = (contentType: string, schema: unknown) =>
             operationId: "submit",
             requestBody: {
               required: true,
-              content: { [contentType]: { schema } },
+              content: {
+                [contentType]: schema === undefined ? {} : { schema },
+              },
             },
             responses: { "204": {} },
           },
@@ -82,6 +84,69 @@ const cases: ReadonlyArray<{
 ];
 
 describe("Encoded upstream request limits", () => {
+  it.effect("sends raw bytes and applies the limit after base64 padding", () =>
+    Effect.gen(function* () {
+      const selected = operation("application/octet-stream", {
+        type: "string",
+        format: "binary",
+      });
+      expect(selected.body).toEqual({
+        mode: "binary",
+        contentType: "application/octet-stream",
+      });
+      expect(accepts(selected, {})).toBe(false);
+      expect(accepts(selected, { body: { dataBase64: "AP+A" } })).toBe(true);
+
+      const bodies: number[][] = [];
+      const http = HttpClient.make((request) =>
+        Effect.sync(() => {
+          expect(request.headers["content-type"]).toBe(
+            "application/octet-stream",
+          );
+          if (request.body._tag !== "Uint8Array")
+            throw new Error("Expected raw request bytes.");
+          bodies.push([...request.body.body]);
+          return HttpClientResponse.fromWeb(
+            request,
+            new Response(null, { status: 204 }),
+          );
+        }),
+      );
+      const args = { body: { dataBase64: "AP+A" } };
+      yield* makeApiClient(http, 10_000, 1024, 3).execute(selected, args);
+      yield* makeApiClient(http, 10_000, 1024, 1).execute(selected, {
+        body: { dataBase64: "" },
+      });
+      const excess = yield* Effect.flip(
+        makeApiClient(http, 10_000, 1024, 2).execute(selected, args),
+      );
+      expect(excess).toBeInstanceOf(InvalidArguments);
+      expect(excess.message).toContain("configured byte limit");
+      for (const dataBase64 of ["Zg", "Zg==\n", "Zh=="]) {
+        const failure = yield* Effect.flip(
+          makeApiClient(http).execute(selected, { body: { dataBase64 } }),
+        );
+        expect(failure).toBeInstanceOf(InvalidArguments);
+        expect(failure.message).toContain("canonical padded base64");
+      }
+      expect(bodies).toEqual([[0, 255, 128], []]);
+    }),
+  );
+  it("accepts an omitted raw schema and diagnoses schemas that require different serialization", () => {
+    expect(operation("application/pdf", undefined).body).toEqual({
+      mode: "binary",
+      contentType: "application/pdf",
+    });
+    for (const schema of [
+      { type: "string", contentEncoding: "base64" },
+      { type: "string", format: "binary", maxLength: 3 },
+      { type: "object" },
+    ]) {
+      expect(() => operation("application/octet-stream", schema)).toThrow(
+        "unconstrained raw binary schema",
+      );
+    }
+  });
   it.effect.each(cases)(
     "accepts exact wire bytes and rejects one byte over the limit: $name",
     ({ contentType, body, schema, wire }) =>

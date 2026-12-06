@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Result, Schema } from "effect";
 import { InvalidArguments } from "./api-errors.ts";
+import { BASE64_PATTERN, decodeBase64Bytes } from "./bounded-bytes.ts";
 import {
   compileFormBody,
   encodeFormBody,
@@ -25,7 +26,6 @@ import {
 const FILE_NAME_PATTERN = "^[A-Za-z0-9][A-Za-z0-9._ -]{0,254}$(?![\\s\\S])";
 const MEDIA_TYPE_PATTERN =
   "^[A-Za-z0-9!#$%&'+.^_`|~-]+/[A-Za-z0-9!#$%&'+.^_`|~-]+$(?![\\s\\S])";
-const BASE64_PATTERN = "^[A-Za-z0-9+/]*={0,2}$(?![\\s\\S])";
 const FIELD_NAME = /^[\x20-\x21\x23-\x5B\x5D-\x7E]+$(?![\s\S])/;
 const FILE_SCHEMA: JsonObject = {
   type: "object",
@@ -303,16 +303,13 @@ export const encodeMultipartBody = (
       return invalid(
         "The multipart file media type does not match its declared contentType.",
       );
-    // Check the encoded length before regex matching or allocating decoded bytes.
-    if (
-      file.dataBase64.length > Math.ceil((maxBytes - bytes) / 3) * 4 ||
-      file.dataBase64.length % 4 !== 0 ||
-      !new RegExp(BASE64_PATTERN).test(file.dataBase64)
-    )
-      return invalid("Multipart file data must be bounded canonical base64.");
-    const data = Buffer.from(file.dataBase64, "base64");
-    if (data.toString("base64") !== file.dataBase64)
+    const data = decodeBase64Bytes(file.dataBase64, maxBytes - bytes);
+    if (data === "decodedLimit")
+      return invalid("The multipart request exceeds its byte or part limit.");
+    if (data === "nonCanonical")
       return invalid("Multipart file data must use canonical base64.");
+    if (typeof data === "string")
+      return invalid("Multipart file data must be bounded canonical base64.");
     append({
       name,
       data,

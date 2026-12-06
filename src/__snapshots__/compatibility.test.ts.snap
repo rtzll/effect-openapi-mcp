@@ -12,11 +12,6 @@ exports[`Pinned public API compatibility > accounts for every operation in githu
     "path": "/repos/{owner}/{repo}/contents/{path}",
     "reason": "Read HTTP methods with request bodies are not supported.",
   },
-  {
-    "method": "post",
-    "path": "/repos/{owner}/{repo}/releases/{release_id}/assets",
-    "reason": "Unsupported request media type: application/octet-stream",
-  },
 ]
 `;
 
@@ -32,11 +27,6 @@ exports[`Pinned public API compatibility > accounts for every operation in githu
     "path": "/repos/{owner}/{repo}/contents/{path}",
     "reason": "Read HTTP methods with request bodies are not supported.",
   },
-  {
-    "method": "post",
-    "path": "/repos/{owner}/{repo}/releases/{release_id}/assets",
-    "reason": "Unsupported request media type: application/octet-stream",
-  },
 ]
 `;
 
@@ -44,12 +34,4 @@ exports[`Pinned public API compatibility > accounts for every operation in oai-q
 
 exports[`Pinned public API compatibility > accounts for every operation in oai-tags-3.2.yaml 1`] = `[]`;
 
-exports[`Pinned public API compatibility > accounts for every operation in petstore-3.0.yaml 1`] = `
-[
-  {
-    "method": "post",
-    "path": "/pet/{petId}/uploadImage",
-    "reason": "Unsupported request media type: application/octet-stream",
-  },
-]
-`;
+exports[`Pinned public API compatibility > accounts for every operation in petstore-3.0.yaml 1`] = `[]`;

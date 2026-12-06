@@ -87,7 +87,8 @@ The query default supplies the missing style for OpenCode's `location` parameter
 so they use `location[directory]`. The wildcard setting enables file paths for
 the artifact view and skill file tools. Supply the relative file path as
 `path.wildcard` alongside `path.artifactID` or `path.skillID`. Run
-`vp run start check` to see which operations compile.
+`vp run start check` to see which operations compile. The blob and file-write
+tools accept `body.dataBase64` for their raw upload bytes.
 
 ## Connect an MCP client
 
@@ -256,14 +257,14 @@ Fixed values are redacted in configuration and never included in tool schemas.
 
 ## Compatibility reference
 
-| Area           | Supported scope / important limits                                                                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents      | OpenAPI 3.0/3.1/3.2 JSON or one YAML 1.2 document; Swagger 2, duplicate keys, YAML aliases/custom tags and multiple documents are rejected                                      |
-| Schemas        | Native Effect validation for supported constraints, compositions and recursive refs; unsupported constructs produce diagnostics rather than approximate validation              |
-| HTTP           | GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS and OpenAPI 3.2 QUERY; JSON, supported form-urlencoded, multipart and ordinary UTF-8 text; YAML/PDF/octet-stream responses; no streaming |
-| Authentication | Header/query API keys, bearer, Basic and supplied OAuth/OIDC tokens; missing/unsupported protected credentials omit the operation, never retry anonymously                      |
-| MCP            | Tools over HTTP/stdio; `2026-07-28` and tested legacy revisions; no resources/prompts or retired separate SSE transport                                                         |
-| Responses      | Full JSON/text content; response schemas are not validated; no automatic pagination or retries                                                                                  |
+| Area           | Supported scope / important limits                                                                                                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents      | OpenAPI 3.0/3.1/3.2 JSON or one YAML 1.2 document; Swagger 2, duplicate keys, YAML aliases/custom tags and multiple documents are rejected                                                |
+| Schemas        | Native Effect validation for supported constraints, compositions and recursive refs; unsupported constructs produce diagnostics rather than approximate validation                        |
+| HTTP           | GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS and OpenAPI 3.2 QUERY; JSON, form-urlencoded, multipart, ordinary UTF-8 text and raw binary uploads; YAML/PDF/octet-stream responses; no streaming |
+| Authentication | Header/query API keys, bearer, Basic and supplied OAuth/OIDC tokens; missing/unsupported protected credentials omit the operation, never retry anonymously                                |
+| MCP            | Tools over HTTP/stdio; `2026-07-28` and tested legacy revisions; no resources/prompts or retired separate SSE transport                                                                   |
+| Responses      | Full JSON/text content; response schemas are not validated; no automatic pagination or retries                                                                                            |
 
 Tool arguments group locations as `path`, `query`, `headers` and `body`.
 Valid `operationId` values become tool names; other names are normalized
@@ -271,6 +272,13 @@ predictably. Objects are returned directly as structured content; other results
 use `{ "result": ... }`. Defaults/formats are annotations, not value injection
 or additional format validation. Run `inspect` and `check --strict` to see which
 operations can be exposed and why others are excluded.
+
+Raw `application/octet-stream` and `application/pdf` request bodies take
+`{"body":{"dataBase64":"AAH/gA=="}}`. The adapter decodes canonical padded base64
+and sends the bytes with the declared content type. It supports unconstrained
+raw binary schemas, including `type: string` with `format: binary` or an omitted
+schema. `MCP_MAX_REQUEST_BYTES` limits the decoded upload and also bounds the
+incoming MCP HTTP message.
 
 Multipart file fields (for example `body.file`) take this JSON value:
 
