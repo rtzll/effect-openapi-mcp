@@ -323,9 +323,11 @@ describe("Ordinary UTF-8 text media contracts", () => {
       responses({ "text/plain": { itemSchema: { type: "string" } } })
         .unsupported[0]?.reason,
     ).toContain("Sequential response");
-    expect(
-      responses({ "text/event-stream": {} }).unsupported[0]?.reason,
-    ).toContain("Unsupported response");
+    const stream = responses({
+      "text/event-stream": { itemSchema: { type: "object" } },
+    });
+    expect(stream.unsupported).toEqual([]);
+    expect(findOperation(stream, "text").responses["200"]).toBe("sse");
   });
 });
 

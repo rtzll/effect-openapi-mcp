@@ -14,7 +14,7 @@ export const isJsonMediaType = (value: string): boolean => {
 // Ordinary text is one bounded UTF-8 representation, rather than a sequence of messages.
 const utf8MediaEssence = (
   value: string,
-  allowYaml: boolean,
+  accepts: (essence: string) => boolean,
 ): string | undefined => {
   if (/[^\x20-\x7E]/.test(value)) return undefined;
   const source = value.trim();
@@ -22,16 +22,7 @@ const utf8MediaEssence = (
   const essence = (separator === -1 ? source : source.slice(0, separator))
     .trim()
     .toLowerCase();
-  const match = /^text\/([!#$%&'+.^_`|~0-9a-z-]+)$/.exec(essence);
-  const subtype = match?.[1];
-  if (
-    !(allowYaml && essence === "application/yaml") &&
-    (subtype === undefined ||
-      /(?:^|[+.])(?:x-)?(?:event-stream|ndjson|json-seq|jsonl|jsonlines|json-lines)$/.test(
-        subtype,
-      ))
-  )
-    return undefined;
+  if (!accepts(essence)) return undefined;
   const parameters =
     /;\s*([!#$%&'*+.^_`|~0-9a-z-]+)\s*=\s*(?:([!#$%&'*+.^_`|~0-9a-z-]+)|"((?:[^"\\]|\\.)*)")\s*/giy;
   const seen = new Set<string>();
@@ -53,15 +44,30 @@ const utf8MediaEssence = (
   }
   return essence;
 };
+const ordinaryText = (essence: string): boolean => {
+  const subtype = /^text\/([!#$%&'+.^_`|~0-9a-z-]+)$/.exec(essence)?.[1];
+  return (
+    subtype !== undefined &&
+    !/(?:^|[+.])(?:x-)?(?:event-stream|ndjson|json-seq|jsonl|jsonlines|json-lines)$/.test(
+      subtype,
+    )
+  );
+};
 export const textMediaEssence = (value: string): string | undefined =>
-  utf8MediaEssence(value, false);
+  utf8MediaEssence(value, ordinaryText);
 /** YAML responses use the same bounded UTF-8 reader and retain their source text. */
 export const textResponseMediaEssence = (value: string): string | undefined =>
-  utf8MediaEssence(value, true);
+  utf8MediaEssence(
+    value,
+    (essence) => essence === "application/yaml" || ordinaryText(essence),
+  );
 export const isTextMediaType = (value: string): boolean =>
   textMediaEssence(value) !== undefined;
 export const isTextResponseMediaType = (value: string): boolean =>
   textResponseMediaEssence(value) !== undefined;
+export const isSseMediaType = (value: string): boolean =>
+  utf8MediaEssence(value, (essence) => essence === "text/event-stream") !==
+  undefined;
 
 // Only finite opaque representations with an explicit supported media type.
 // Sequential and multipart responses retain their own unsupported semantics.
@@ -95,7 +101,7 @@ export const selectResponseMediaTypes = (
   const json = types.filter(isJsonMediaType);
   if (json.length > 0) return json;
   const text = types.filter(isTextResponseMediaType);
-  return text.length > 0
-    ? text
-    : types.filter((type) => binaryMediaEssence(type) !== undefined);
+  if (text.length > 0) return text;
+  const binary = types.filter((type) => binaryMediaEssence(type) !== undefined);
+  return binary.length > 0 ? binary : types.filter(isSseMediaType);
 };

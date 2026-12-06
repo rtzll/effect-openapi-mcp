@@ -28,4 +28,6 @@ export { generatedTools } from "./tools.ts";
 export { createMcpServer, createStdioMcpServer } from "./server.ts";
 export { AdapterConfig, ConfigurationError } from "./config.ts";
 export type { Configuration, Credentials, ReferencesMode } from "./config.ts";
+export { SseResponse } from "./sse.ts";
+export type { SseEvent } from "./sse.ts";
 export { OpenApiError, SpecLoadError } from "./openapi-errors.ts";

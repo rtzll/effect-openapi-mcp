@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { NodeServices } from "@effect/platform-node";
 import { Client } from "@modelcontextprotocol/client";
@@ -212,6 +212,117 @@ describe("Standalone stdio CLI", () => {
       upstream.closeAllConnections();
     }
   });
+
+  it("reads SSE events across MCP calls and releases upstream connections", async () => {
+    let active: ServerResponse | undefined;
+    const upstream = createServer((request, response) => {
+      if (request.url === "/openapi.json") {
+        response.end(
+          JSON.stringify({
+            openapi: "3.1.0",
+            paths: {
+              "/events": {
+                get: {
+                  operationId: "subscribe",
+                  responses: {
+                    "200": { content: { "text/event-stream": {} } },
+                  },
+                },
+              },
+            },
+          }),
+        );
+        return;
+      }
+      if (
+        request.url !== "/events" ||
+        request.headers.accept !== "text/event-stream"
+      ) {
+        response.writeHead(400).end();
+        return;
+      }
+      active = response;
+      response.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+      });
+      response.write("id: 1\nevent: update\ndata: first\n\n");
+    });
+    upstream.listen(0, "127.0.0.1");
+    try {
+      await once(upstream, "listening");
+      const address = upstream.address();
+      if (address === null || typeof address === "string")
+        throw new Error("Missing test address.");
+      const base = `http://127.0.0.1:${address.port}`;
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [cli],
+        env: {
+          MCP_TRANSPORT: "stdio",
+          MCP_OPENAPI_SPEC: `${base}/openapi.json`,
+          MCP_API_BASE_URL: base,
+        },
+        stderr: "pipe",
+      });
+      const client = new Client(
+        { name: "sse-test", version: "1.0.0" },
+        { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+      );
+      const parseHandle = Schema.decodeUnknownSync(
+        Schema.Struct({
+          streamId: Schema.String,
+          readTool: Schema.String,
+          closeTool: Schema.String,
+        }),
+      );
+      try {
+        await client.connect(transport);
+        const open = async () =>
+          parseHandle(
+            (await client.callTool({ name: "subscribe", arguments: {} }))
+              .structuredContent,
+          );
+        const first = await open();
+        const source = active;
+        if (source === undefined)
+          throw new Error("Expected an open upstream response.");
+        const read = () =>
+          client.callTool({
+            name: first.readTool,
+            arguments: { streamId: first.streamId },
+          });
+        expect((await read()).structuredContent).toEqual({
+          done: false,
+          events: [{ id: "1", event: "update", data: "first" }],
+        });
+        source.write("data: second\n\n");
+        expect((await read()).structuredContent).toEqual({
+          done: false,
+          events: [{ id: "1", event: "message", data: "second" }],
+        });
+        const closed = once(source, "close");
+        const stopped = await client.callTool({
+          name: first.closeTool,
+          arguments: { streamId: first.streamId },
+        });
+        expect(stopped.structuredContent).toEqual({ closed: true });
+        await closed;
+        expect((await read()).isError).toBe(true);
+
+        await open();
+        if (active === source || active === undefined)
+          throw new Error("Expected a second upstream response.");
+        const exited = once(active, "close");
+        await client.close();
+        await exited;
+      } finally {
+        await client.close();
+      }
+    } finally {
+      upstream.close();
+      upstream.closeAllConnections();
+    }
+  }, 15_000);
 
   it.live(
     "aborts an active upstream request and exits when stdin closes",

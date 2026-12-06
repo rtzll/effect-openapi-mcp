@@ -30,6 +30,7 @@ import type { QueryEncoding } from "./parameter-encoding.ts";
 import {
   binaryMediaEssence,
   isJsonMediaType,
+  isSseMediaType,
   isTextMediaType,
   isTextResponseMediaType,
   selectRequestMediaType,
@@ -51,6 +52,7 @@ export type ParameterBinding =
     }>
   | Readonly<{ name: string; location: "header"; explode: boolean }>
   | Readonly<{ name: string; location: "query"; encoding: QueryEncoding }>;
+type ResponseMode = "json" | "text" | "binary" | "empty" | "sse";
 export type OperationDescriptor = Readonly<{
   name: string;
   method: HttpMethod;
@@ -72,7 +74,7 @@ export type OperationDescriptor = Readonly<{
     | Readonly<{ mode: "binary"; contentType: string }>
     | undefined;
   responseContentTypes: ReadonlyArray<string>;
-  responses: Readonly<Record<string, "json" | "text" | "binary" | "empty">>;
+  responses: Readonly<Record<string, ResponseMode>>;
   responseTextContentTypes?: Readonly<Record<string, ReadonlyArray<string>>>;
   responseBinaryContentTypes?: Readonly<Record<string, ReadonlyArray<string>>>;
   annotations: Readonly<{
@@ -872,7 +874,7 @@ const compileOperation = (
     }
   }
   const responseContentTypes = new Set<string>();
-  const responses = new Map<string, "json" | "text" | "binary" | "empty">();
+  const responses = new Map<string, ResponseMode>();
   const responseTextContentTypes = new Map<string, ReadonlyArray<string>>();
   const responseBinaryContentTypes = new Map<string, ReadonlyArray<string>>();
   for (const [status, response] of Object.entries(operation.responses)) {
@@ -902,7 +904,7 @@ const compileOperation = (
         document.components.mediaTypes,
         "mediaTypes",
       );
-      if (representation.itemSchema !== undefined) {
+      if (representation.itemSchema !== undefined && !isSseMediaType(type)) {
         throw new UnsupportedOperationError(
           "Sequential response media with itemSchema is not supported.",
         );
@@ -913,7 +915,9 @@ const compileOperation = (
         ? "json"
         : selected.some(isTextResponseMediaType)
           ? "text"
-          : "binary";
+          : selected.some(isSseMediaType)
+            ? "sse"
+            : "binary";
       responses.set(status, mode);
       if (mode === "text") responseTextContentTypes.set(status, selected);
       if (mode === "binary") {
@@ -995,6 +999,11 @@ const compileOperation = (
         : [
             "Binary responses return an object with mimeType and base64-encoded dataBase64.",
           ]),
+      ...([...responses.values()].includes("sse")
+        ? [
+            "SSE responses return a stream handle with tools to read events and close the connection.",
+          ]
+        : []),
     ]
       .filter((part) => part !== undefined)
       .join("\n\n"),

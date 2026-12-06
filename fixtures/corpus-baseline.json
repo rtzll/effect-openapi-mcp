@@ -5521,8 +5521,8 @@
         "operationsSha256": "d7ab18b527fdf744b063cb2bb8862dd7306331d449c47969ab48e8795c6b6f82"
       },
       "tools": {
-        "count": 7,
-        "catalogSha256": "a1f2f0f03ba753f968f11365f6dff64a505d16e6dc326016cc836538576b2dc9"
+        "count": 8,
+        "catalogSha256": "e7b43c0d083c6f0180008648763355fa4d614f99c97ed11d617e31f1d7cee484"
       },
       "unsupported": [
         {
@@ -5554,11 +5554,6 @@
           "method": "post",
           "path": "/planets/{planetId}/observations",
           "reason": "Unsupported request media type: multipart/mixed"
-        },
-        {
-          "method": "get",
-          "path": "/planets/events",
-          "reason": "Unsupported response media type: text/event-stream, application/jsonl, application/json-seq"
         },
         {
           "method": "get",
@@ -5586,8 +5581,8 @@
         "operationsSha256": "d7ab18b527fdf744b063cb2bb8862dd7306331d449c47969ab48e8795c6b6f82"
       },
       "tools": {
-        "count": 7,
-        "catalogSha256": "a1f2f0f03ba753f968f11365f6dff64a505d16e6dc326016cc836538576b2dc9"
+        "count": 8,
+        "catalogSha256": "e7b43c0d083c6f0180008648763355fa4d614f99c97ed11d617e31f1d7cee484"
       },
       "unsupported": [
         {
@@ -5619,11 +5614,6 @@
           "method": "post",
           "path": "/planets/{planetId}/observations",
           "reason": "Unsupported request media type: multipart/mixed"
-        },
-        {
-          "method": "get",
-          "path": "/planets/events",
-          "reason": "Unsupported response media type: text/event-stream, application/jsonl, application/json-seq"
         },
         {
           "method": "get",

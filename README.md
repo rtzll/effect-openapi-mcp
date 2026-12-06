@@ -88,7 +88,8 @@ so they use `location[directory]`. The wildcard setting enables file paths for
 the artifact view and skill file tools. Supply the relative file path as
 `path.wildcard` alongside `path.artifactID` or `path.skillID`. Run
 `vp run start check` to see which operations compile. The blob and file-write
-tools accept `body.dataBase64` for their raw upload bytes.
+tools accept `body.dataBase64` for their raw upload bytes. The event and session-log
+tools return SSE stream handles.
 
 ## Connect an MCP client
 
@@ -257,14 +258,14 @@ Fixed values are redacted in configuration and never included in tool schemas.
 
 ## Compatibility reference
 
-| Area           | Supported scope / important limits                                                                                                                                                        |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents      | OpenAPI 3.0/3.1/3.2 JSON or one YAML 1.2 document; Swagger 2, duplicate keys, YAML aliases/custom tags and multiple documents are rejected                                                |
-| Schemas        | Native Effect validation for supported constraints, compositions and recursive refs; unsupported constructs produce diagnostics rather than approximate validation                        |
-| HTTP           | GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS and OpenAPI 3.2 QUERY; JSON, form-urlencoded, multipart, ordinary UTF-8 text and raw binary uploads; YAML/PDF/octet-stream responses; no streaming |
-| Authentication | Header/query API keys, bearer, Basic and supplied OAuth/OIDC tokens; missing/unsupported protected credentials omit the operation, never retry anonymously                                |
-| MCP            | Tools over HTTP/stdio; `2026-07-28` and tested legacy revisions; no resources/prompts or retired separate SSE transport                                                                   |
-| Responses      | Full JSON/text content; response schemas are not validated; no automatic pagination or retries                                                                                            |
+| Area           | Supported scope / important limits                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents      | OpenAPI 3.0/3.1/3.2 JSON or one YAML 1.2 document; Swagger 2, duplicate keys, YAML aliases/custom tags and multiple documents are rejected                                 |
+| Schemas        | Native Effect validation for supported constraints, compositions and recursive refs; unsupported constructs produce diagnostics rather than approximate validation         |
+| HTTP           | GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS and OpenAPI 3.2 QUERY; JSON, form-urlencoded, multipart, ordinary UTF-8 text and raw binary uploads; YAML, binary and SSE responses |
+| Authentication | Header/query API keys, bearer, Basic and supplied OAuth/OIDC tokens; missing/unsupported protected credentials omit the operation, never retry anonymously                 |
+| MCP            | Tools over HTTP/stdio; `2026-07-28` and tested legacy revisions; no resources/prompts or retired separate SSE transport                                                    |
+| Responses      | Full JSON/text content; response schemas are not validated; no automatic pagination or retries                                                                             |
 
 Tool arguments group locations as `path`, `query`, `headers` and `body`.
 Valid `operationId` values become tool names; other names are normalized
@@ -306,6 +307,25 @@ oversized or mismatched response types fail without returning partial data.
 line endings and YAML syntax. The library returns a string; MCP returns
 `{ "result": "..." }`. The same response byte limit applies. YAML responses are
 not parsed into objects.
+
+### Server-sent events
+
+A tool for a declared `text/event-stream` response opens an upstream connection
+and returns `{ "streamId": "...", "readTool": "openapi_sse_read", "closeTool": "openapi_sse_close" }`.
+Pass `{ "streamId": "..." }` to the returned read tool for batches of up to 16
+events. Each event contains its SSE `event` name, string `data`, and an `id` when
+present. A read waits up to two seconds when the buffer is empty. Continue reading
+until `done: true`, or call the close tool to cancel the upstream connection.
+Use the read and close tool names from the handle to account for name collisions.
+The helpers are added to MCP tool discovery when the catalog contains SSE
+operations. Catalog checks count the operations from the specification.
+
+Each adapter process holds up to eight connections for up to five minutes, with
+32 buffered events per connection. `MCP_MAX_RESPONSE_BYTES` bounds all received
+bytes per connection. Treat stream handles as private. The adapter leaves cursor
+selection and reconnection to the caller. Library clients can call
+`makeApiClient(...).openResponse` within an Effect scope and consume the resulting
+`SseResponse.events` stream in that scope.
 
 Uploads to a presigned URL returned by an earlier API call require a separate
 workflow. Generated tools use the specification's servers or the configured

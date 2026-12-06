@@ -4,11 +4,22 @@ import { HttpApi, structuredResult } from "./api-client.ts";
 import { API_FAILURE_SCHEMA } from "./api-errors.ts";
 import type { OperationCatalog } from "./openapi.ts";
 import type { OperationArguments } from "./schema.ts";
+import { makeSseTools } from "./sse-tools.ts";
 
 export const generatedTools = (catalog: OperationCatalog) =>
   Layer.unwrap(
     Effect.gen(function* () {
       const client = yield* HttpApi;
+      const names = catalog.operations.map(({ name }) => name);
+      const sseOperations = new Set(
+        catalog.operations.filter((operation) =>
+          Object.values(operation.responses).includes("sse"),
+        ),
+      );
+      const sse =
+        sseOperations.size === 0 || client.openResponse === undefined
+          ? undefined
+          : yield* makeSseTools(client.openResponse, names);
       const tools = catalog.operations.map((operation) =>
         Tool.dynamic(operation.name, {
           description: operation.description,
@@ -28,12 +39,22 @@ export const generatedTools = (catalog: OperationCatalog) =>
           operation.name,
           Effect.fn("mcp.tool")(function* (input: OperationArguments) {
             yield* Effect.annotateCurrentSpan("mcp.tool.name", operation.name);
+            if (sse !== undefined && sseOperations.has(operation))
+              return yield* sse.open(operation, input);
             return structuredResult(yield* client.execute(operation, input));
           }),
         ]),
       );
-      return McpServer.toolkit(toolkit).pipe(
+      const operations = McpServer.toolkit(toolkit).pipe(
         Layer.provide(toolkit.toLayer(handlers)),
+      );
+      if (sse === undefined) return operations;
+      const streamToolkit = Toolkit.make(...sse.tools);
+      return Layer.merge(
+        operations,
+        McpServer.toolkit(streamToolkit).pipe(
+          Layer.provide(streamToolkit.toLayer(sse.handlers)),
+        ),
       );
     }),
   );

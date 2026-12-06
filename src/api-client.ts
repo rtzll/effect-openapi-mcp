@@ -32,9 +32,11 @@ import {
   binaryMediaEssence,
   concreteMediaEssence,
   isJsonMediaType,
+  isSseMediaType,
   textResponseMediaEssence,
 } from "./media-type.ts";
 import { ByteReadError, readBoundedBytes } from "./bounded-bytes.ts";
+import { readSse, SseResponse } from "./sse.ts";
 import {
   ApiRejected,
   InvalidArguments,
@@ -339,11 +341,11 @@ export const makeApiClient = (
       operation.body.contentType,
     );
   };
-  const execute = Effect.fn("openapi.request")(
+  const openResponse = Effect.fn("openapi.request")(
     function* (
       operation: OperationDescriptor,
       arguments_: OperationArguments,
-    ): Effect.fn.Return<JsonValue, ApiFailure, Scope.Scope> {
+    ): Effect.fn.Return<JsonValue | SseResponse, ApiFailure, Scope.Scope> {
       yield* Effect.annotateCurrentSpan({
         "openapi.operation": operation.name,
         "http.request.method": METHODS[operation.method],
@@ -416,6 +418,14 @@ export const makeApiClient = (
         });
       }
       const contentType = response.headers["content-type"];
+      if (responseMode === "sse") {
+        if (contentType === undefined || !isSseMediaType(contentType)) {
+          return yield* new InvalidResponse({
+            message: "The API returned an unsupported response media type.",
+          });
+        }
+        return new SseResponse(readSse(response.stream, maxResponseBytes));
+      }
       if (responseMode === "binary") {
         const declared = operation.responseBinaryContentTypes?.[responseKey];
         const opaqueWildcard = declared?.includes("*/*") ?? false;
@@ -491,7 +501,6 @@ export const makeApiClient = (
         ),
       );
     },
-    Effect.scoped,
     Effect.timeoutOrElse({
       duration: timeoutMs,
       orElse: () =>
@@ -506,9 +515,27 @@ export const makeApiClient = (
     // Keep the openapi.request span, which records only safe failures and metadata.
     Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
   );
-  return { execute };
+  const execute = (
+    operation: OperationDescriptor,
+    arguments_: OperationArguments,
+  ) =>
+    Effect.scoped(
+      openResponse(operation, arguments_).pipe(
+        Effect.filterOrFail(
+          (response): response is JsonValue =>
+            !(response instanceof SseResponse),
+          () =>
+            new InvalidArguments({
+              message: "SSE operations require openResponse in a live scope.",
+            }),
+        ),
+      ),
+    );
+  return { execute, openResponse };
 };
-export type ApiClient = ReturnType<typeof makeApiClient>;
+type NativeApiClient = ReturnType<typeof makeApiClient>;
+export type ApiClient = Pick<NativeApiClient, "execute"> &
+  Partial<Pick<NativeApiClient, "openResponse">>;
 export class HttpApi extends Context.Service<HttpApi, ApiClient>()(
   "openapi-mcp/HttpApi",
 ) {
