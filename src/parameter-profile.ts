@@ -7,6 +7,21 @@ export const PARAMETER_PROFILE_SCHEMA = Schema.Literals([
 export type ParameterProfile = typeof PARAMETER_PROFILE_SCHEMA.Type;
 export const DEFAULT_PARAMETER_PROFILE: ParameterProfile = "brackets-indexed";
 
+export const QUERY_PARAMETER_DEFAULTS_SCHEMA = Schema.Record(
+  Schema.NonEmptyString,
+  Schema.Struct({
+    style: Schema.Literals([
+      "form",
+      "deepObject",
+      "spaceDelimited",
+      "pipeDelimited",
+    ]),
+    explode: Schema.optionalKey(Schema.Boolean),
+  }),
+);
+export type QueryParameterDefaults =
+  typeof QUERY_PARAMETER_DEFAULTS_SCHEMA.Type;
+
 // Applied per field and to the combined query/form wire output.
 export const MAX_BRACKET_DEPTH = 64;
 export const MAX_BRACKET_PAIRS = 4096;

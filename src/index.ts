@@ -13,7 +13,10 @@ export {
   DEFAULT_PARAMETER_PROFILE,
   PARAMETER_PROFILE_SCHEMA,
 } from "./parameter-profile.ts";
-export type { ParameterProfile } from "./parameter-profile.ts";
+export type {
+  ParameterProfile,
+  QueryParameterDefaults,
+} from "./parameter-profile.ts";
 export {
   inspectCatalog,
   formatInspection,

@@ -21,6 +21,7 @@ import { HTTP_METHODS } from "./openapi-types.ts";
 import {
   DEFAULT_PARAMETER_PROFILE,
   PARAMETER_PROFILE_SCHEMA,
+  QUERY_PARAMETER_DEFAULTS_SCHEMA,
 } from "./parameter-profile.ts";
 
 export class ConfigurationError extends Data.TaggedError("ConfigurationError")<
@@ -269,11 +270,22 @@ export const CONFIGURATION = Effect.gen(function* () {
     ),
     '"spec" or "brackets-indexed"',
   );
+  const queryParameterDefaults = yield* readField(
+    "MCP_QUERY_DEFAULTS",
+    Config.schema(
+      Schema.fromJsonString(QUERY_PARAMETER_DEFAULTS_SCHEMA),
+      "MCP_QUERY_DEFAULTS",
+    ).pipe(Config.withDefault({})),
+    "a JSON object mapping query parameter names to a supported style and optional boolean explode",
+  );
   return {
     openApiSpec,
     ...(Option.isSome(basicAuth) ? { basicAuth: basicAuth.value } : {}),
     ...(Object.keys(requestHeaders).length > 0 ? { requestHeaders } : {}),
     ...(toolHeaders.length > 0 ? { toolHeaders } : {}),
+    ...(Object.keys(queryParameterDefaults).length > 0
+      ? { queryParameterDefaults }
+      : {}),
     baseUrl,
     credentials,
     methods,

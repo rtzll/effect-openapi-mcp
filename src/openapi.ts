@@ -36,6 +36,7 @@ import {
   DEFAULT_PARAMETER_PROFILE,
   isBracketSegment,
   type ParameterProfile,
+  type QueryParameterDefaults,
 } from "./parameter-profile.ts";
 
 export type ParameterBinding =
@@ -89,6 +90,7 @@ export type CompileOptions = Readonly<{
   methods?: ReadonlyArray<HttpMethod>;
   tags?: ReadonlyArray<string>;
   parameterProfile?: ParameterProfile;
+  queryParameterDefaults?: QueryParameterDefaults;
   toolHeaders?: ReadonlyArray<string>;
 }>;
 export type AuthenticationBinding = Readonly<{
@@ -369,7 +371,7 @@ const parameterSchema = (parameter: ApiParameter) => {
 const serializationFor = (
   parameter: ApiParameter,
   document: OpenApiDocument,
-  profile: ParameterProfile,
+  options: CompileOptions,
   importParameters: ReturnType<typeof makeParameterImporter>,
 ): ParameterBinding => {
   if (parameter.schema === undefined) {
@@ -377,9 +379,20 @@ const serializationFor = (
       `Parameter ${parameter.name} has no schema.`,
     );
   }
+  const defaults = options.queryParameterDefaults;
+  const queryDefault =
+    parameter.in === "query" &&
+    parameter.style === undefined &&
+    defaults !== undefined &&
+    Object.hasOwn(defaults, parameter.name)
+      ? defaults[parameter.name]
+      : undefined;
+  const style = parameter.style ?? queryDefault?.style;
+  const explode = parameter.explode ?? queryDefault?.explode;
+  const profile = options.parameterProfile ?? DEFAULT_PARAMETER_PROFILE;
   if (
     parameter.in === "query" &&
-    parameter.style === "deepObject" &&
+    style === "deepObject" &&
     profile === "brackets-indexed"
   ) {
     if (!isBracketSegment(parameter.name)) {
@@ -418,7 +431,7 @@ const serializationFor = (
       location: "query",
       encoding: {
         style: "deepObject",
-        explode: parameter.explode ?? false,
+        explode: explode ?? false,
         profile,
       },
     };
@@ -465,31 +478,31 @@ const serializationFor = (
       "Required nullable query parameters cannot be omitted.",
     );
   }
-  const style = parameter.style ?? "form";
+  const queryStyle = style ?? "form";
   if (
-    style !== "form" &&
-    style !== "deepObject" &&
-    style !== "spaceDelimited" &&
-    style !== "pipeDelimited"
+    queryStyle !== "form" &&
+    queryStyle !== "deepObject" &&
+    queryStyle !== "spaceDelimited" &&
+    queryStyle !== "pipeDelimited"
   ) {
     throw new UnsupportedOperationError(
-      `Unsupported parameter style: ${style}`,
+      `Unsupported parameter style: ${queryStyle}`,
     );
   }
-  const explode = parameter.explode ?? style === "form";
+  const queryExplode = explode ?? queryStyle === "form";
   if (
-    style === "deepObject" &&
+    queryStyle === "deepObject" &&
     (shapes.size !== 1 ||
       !shapes.has("object") ||
-      (!document.openapi.startsWith("3.2.") && !explode))
+      (!document.openapi.startsWith("3.2.") && !queryExplode))
   ) {
     throw new UnsupportedOperationError(
       "deepObject query encoding requires a flat object and explode: true in OpenAPI 3.0/3.1; arrays and nested values are undefined.",
     );
   }
   if (
-    (style === "spaceDelimited" || style === "pipeDelimited") &&
-    (shapes.size !== 1 || !shapes.has("array") || explode)
+    (queryStyle === "spaceDelimited" || queryStyle === "pipeDelimited") &&
+    (shapes.size !== 1 || !shapes.has("array") || queryExplode)
   ) {
     throw new UnsupportedOperationError(
       "Delimited query encoding requires a scalar array and explode: false.",
@@ -498,7 +511,7 @@ const serializationFor = (
   return {
     name: parameter.name,
     location: "query",
-    encoding: { style, explode },
+    encoding: { style: queryStyle, explode: queryExplode },
   };
 };
 
@@ -688,7 +701,7 @@ const compileOperation = (
     const binding = serializationFor(
       parameter,
       document,
-      options.parameterProfile ?? DEFAULT_PARAMETER_PROFILE,
+      options,
       importParameters,
     );
     const group = parameter.in === "header" ? "headers" : parameter.in;

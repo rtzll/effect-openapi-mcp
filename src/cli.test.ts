@@ -98,7 +98,7 @@ describe("Standalone stdio CLI", () => {
       }),
   );
 
-  it("sends configured Basic auth to the API while honoring declared security", async () => {
+  it("honors configured auth and query defaults when loading a remote spec", async () => {
     const basicCredential = "opencode:páss:word";
     const basicHeader = `Basic ${Buffer.from(basicCredential).toString("base64")}`;
     const seen: Array<[string | undefined, string | undefined]> = [];
@@ -110,10 +110,41 @@ describe("Standalone stdio CLI", () => {
       security: [{ Token: [] }],
       paths: {
         "/api/info": {
-          get: { operationId: "info", security: [], responses: API_RESPONSES },
+          get: {
+            operationId: "info",
+            security: [],
+            parameters: [
+              {
+                name: "scope",
+                in: "query",
+                schema: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: { directory: { type: ["string", "null"] } },
+                },
+              },
+            ],
+            responses: API_RESPONSES,
+          },
         },
         "/api/token": {
-          get: { operationId: "token", responses: API_RESPONSES },
+          get: {
+            operationId: "token",
+            parameters: [
+              {
+                name: "scope",
+                in: "query",
+                style: "form",
+                explode: true,
+                schema: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: { directory: { type: "string" } },
+                },
+              },
+            ],
+            responses: API_RESPONSES,
+          },
         },
       },
     };
@@ -141,6 +172,7 @@ describe("Standalone stdio CLI", () => {
           MCP_API_BASE_URL: base,
           MCP_BASIC_AUTH: basicCredential,
           MCP_CREDENTIALS: '{"Token":"private-test-token"}',
+          MCP_QUERY_DEFAULTS: '{"scope":{"style":"deepObject","explode":true}}',
         },
       });
       const client = new Client(
@@ -152,7 +184,10 @@ describe("Standalone stdio CLI", () => {
         const tools = await client.listTools();
         expect(JSON.stringify(tools)).not.toContain(basicHeader);
         for (const name of ["info", "token"]) {
-          const result = await client.callTool({ name, arguments: {} });
+          const result = await client.callTool({
+            name,
+            arguments: { query: { scope: { directory: "/tmp/some dir" } } },
+          });
           expect(result.structuredContent).toEqual({ ok: true });
         }
         const specRequests = seen.filter(([path]) => path === "/openapi.json");
@@ -163,8 +198,11 @@ describe("Standalone stdio CLI", () => {
           ),
         ).toBe(true);
         expect(seen.filter(([path]) => path !== "/openapi.json")).toEqual([
-          ["/api/info", basicHeader],
-          ["/api/token", "Bearer private-test-token"],
+          ["/api/info?scope%5Bdirectory%5D=%2Ftmp%2Fsome%20dir", basicHeader],
+          [
+            "/api/token?directory=%2Ftmp%2Fsome%20dir",
+            "Bearer private-test-token",
+          ],
         ]);
       } finally {
         await client.close();

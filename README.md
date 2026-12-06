@@ -79,10 +79,12 @@ load the published spec and use the password set on the OpenCode server.
 MCP_OPENAPI_SPEC=https://opencode.ai/docs/openapi.json
 MCP_API_BASE_URL=http://127.0.0.1:4096
 MCP_BASIC_AUTH='opencode:replace-with-your-password'
+MCP_QUERY_DEFAULTS='{"location":{"style":"deepObject","explode":true}}'
 ```
 
-Run `vp run start check` to see which operations are available. OpenCode's
-event streams and raw binary uploads are outside the adapter's supported subset.
+The query default supplies the missing style for OpenCode's `location` parameters
+so they use `location[directory]`. Run `vp run start check` to see which
+operations compile.
 
 ## Connect an MCP client
 
@@ -193,6 +195,7 @@ API targets and remote specs require HTTPS, except loopback HTTP; redirects are 
 | `MCP_REQUEST_HEADERS`         | `{}`               | Fixed API request headers as a JSON object                     |
 | `MCP_TOOL_HEADERS`            | `[]`               | Optional per-call header names exposed in tool inputs          |
 | `MCP_PARAMETER_PROFILE`       | `brackets-indexed` | Use `spec` for strict portable deepObject encoding             |
+| `MCP_QUERY_DEFAULTS`          | `{}`               | JSON map of query names to default `style` and `explode`       |
 | `MCP_TIMEOUT_MS`              | `10000`            | Upstream deadline, including reading the response body         |
 | `MCP_MAX_SPEC_BYTES`          | `33554432`         | Total specification graph bytes                                |
 | `MCP_MAX_RESPONSE_BYTES`      | `8388608`          | Maximum decoded upstream response bytes                        |
@@ -213,6 +216,11 @@ fields with indexed brackets, including nested arrays and objects. Other paramet
 styles follow their declarations. This convention extends beyond OpenAPI's
 portable flat-object rules; use `MCP_PARAMETER_PROFILE=spec` when an API requires
 strict portable encoding. That mode excludes operations with unsupported shapes.
+
+`MCP_QUERY_DEFAULTS` applies to exact query parameter names whose
+definitions omit `style`. Use `form`, `deepObject`, `spaceDelimited` or
+`pipeDelimited` and an optional boolean `explode`. Explicit `style` and `explode`
+take precedence. The parameter profile still governs validation and serialization.
 
 Indexed encoding preserves numeric map keys. Empty objects and arrays emit no
 fields; use an empty string when the API requires an explicit clearing value.

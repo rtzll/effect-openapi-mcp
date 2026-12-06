@@ -155,6 +155,11 @@ describe("Generic configuration", () => {
     { MCP_MAX_REFERENCE_DEPTH: "257" },
     { MCP_MAX_REFERENCE_DEPTH: "1.5" },
     { MCP_PARAMETER_PROFILE: "brackets" },
+    { MCP_QUERY_DEFAULTS: '{"location":{"style":"simple"}}' },
+    {
+      MCP_QUERY_DEFAULTS:
+        '{"location":{"style":"deepObject","explode":"true"}}',
+    },
     { MCP_MAX_SPEC_BYTES: "0" },
     { MCP_MAX_RESPONSE_BYTES: "1.5" },
     { MCP_MAX_REQUEST_BYTES: "1073741825" },

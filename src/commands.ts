@@ -25,6 +25,7 @@ const loadOptions = (configuration: Configuration) => ({
   maxReferenceDocuments: configuration.maxReferenceDocuments,
   maxReferenceDepth: configuration.maxReferenceDepth,
   parameterProfile: configuration.parameterProfile,
+  queryParameterDefaults: configuration.queryParameterDefaults,
   toolHeaders: configuration.toolHeaders,
 });
 const serve = Effect.gen(function* () {
