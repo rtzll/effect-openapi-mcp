@@ -24,7 +24,7 @@ vp run demo
 
 Vite+ selects Node from `.node-version`, pnpm from `package.json#packageManager`,
 and the project toolchain from the lockfile. No separate Node or pnpm setup is
-needed. The package requires Node 24.18+.
+needed. The package requires Node 24.18+ and, on Node 26, at least 26.15.1.
 
 The demo builds the package, starts a local mock MCP server, calls its tools,
 checks invalid input, then shuts down. It needs **no `.env`, credentials or external
