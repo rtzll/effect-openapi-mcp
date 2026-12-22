@@ -5,3 +5,4 @@ pmOnFail: ignore
 overrides:
   "vite@*": "npm:@voidzero-dev/vite-plus-core@8.4.0"
   "vitest@*": "5.1.2"
+  "cross-spawn": "7.1.2"
