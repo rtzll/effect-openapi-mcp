@@ -14,11 +14,11 @@ importers:
   .:
     dependencies:
       '@effect/platform-node':
-        specifier: 4.2.2
-        version: 4.2.2(effect@4.2.2)(redis@6.4.0(@opentelemetry/api@1.9.1))
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       effect:
-        specifier: 4.2.2
-        version: 4.2.2
+        specifier: 4.2.3
+        version: 4.2.3
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -27,8 +27,8 @@ importers:
         specifier: 0.80.0
         version: 0.80.0
       '@effect/vitest':
-        specifier: 4.2.2
-        version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)(vitest@5.1.2)
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
@@ -68,17 +68,17 @@ packages:
   '@blazediff/core@1.10.0':
     resolution: {integrity: sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ==}
 
-  '@effect/platform-node-shared@4.2.2':
-    resolution: {integrity: sha512-Q61yhwkWlxfDVQnkl32talb9ZXkeE+Y9TL3l/3iOrpeaSyAz+s2m3HBKlcj9dREdtcaXc4C2IXmWpWkXw3HC5A==}
+  '@effect/platform-node-shared@4.2.3':
+    resolution: {integrity: sha512-fjg+9pUEB6X5c7LkWFNfah+g538nZa7t5dYcVCI4e/DGUn+MhARSEjx49lTtRDKzYn1RtvPZg0PG0vHxF86c+g==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.2.2
+      effect: ^4.2.3
 
-  '@effect/platform-node@4.2.2':
-    resolution: {integrity: sha512-oZq3tVjlIdZrpBq7ZJs1t/HJwCXRqEWb9p3RI1rfNMiWCmiaohq2hSmXmTo3YxmvfFPfBWteCaJccdRuFJ86mQ==}
+  '@effect/platform-node@4.2.3':
+    resolution: {integrity: sha512-mxcz+0JjZeK0NMuyRHO8LYeqAhq+F9OnoBxEWgNaDNIYPa3SxJPGFXIZXR9vQBtoVRkQj39zse/S89hPXxFafg==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.2.2
+      effect: ^4.2.3
       redis: '>=5.1.0 <7.0.0'
 
   '@effect/tsgo-darwin-arm64@0.80.0':
@@ -120,10 +120,10 @@ packages:
     resolution: {integrity: sha512-Daom5OUeRo1ShSkudDJF3kGiJnVqNcr1e13KpvIHkRcobXfLcSUVWpq/zdv/gUbXvG/U06H/Wk7fZaLUz8PtkQ==}
     hasBin: true
 
-  '@effect/vitest@4.2.2':
-    resolution: {integrity: sha512-AGtOutaOrjsVsRKEcx+1cn8Q+uySJNGrXS30QlHWEs0RpphJ7oWw6Z8KC0oB2frQk/Te0zwwSBBcr307nvYpzw==}
+  '@effect/vitest@4.2.3':
+    resolution: {integrity: sha512-+CUFXhWGzpPxSqjBW+crPtbHO8DhjcjJJQY98I7wySjGnd/utzj02K2NkyD6aEmjitvtPejDdv0FYTXkFLZ5pw==}
     peerDependencies:
-      effect: ^4.2.2
+      effect: ^4.2.3
       vitest: 5.1.2
 
   '@jridgewell/resolve-uri@3.1.3':
@@ -901,8 +901,8 @@ packages:
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
 
-  effect@4.2.2:
-    resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
+  effect@4.2.3:
+    resolution: {integrity: sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA==}
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
@@ -1291,19 +1291,19 @@ snapshots:
 
   '@blazediff/core@1.10.0': {}
 
-  '@effect/platform-node-shared@4.2.2(effect@4.2.2)':
+  '@effect/platform-node-shared@4.2.3(effect@4.2.3)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.2.2
+      effect: 4.2.3
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0(@opentelemetry/api@1.9.1))':
+  '@effect/platform-node@4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@effect/platform-node-shared': 4.2.2(effect@4.2.2)
-      effect: 4.2.2
+      '@effect/platform-node-shared': 4.2.3(effect@4.2.3)
+      effect: 4.2.3
       redis: 6.4.0(@opentelemetry/api@1.9.1)
       undici: 8.14.1
     transitivePeerDependencies:
@@ -1341,9 +1341,9 @@ snapshots:
       '@effect/tsgo-win32-arm64': 0.80.0
       '@effect/tsgo-win32-x64': 0.80.0
 
-  '@effect/vitest@4.2.2(effect@4.2.2)(vitest@5.1.2)':
+  '@effect/vitest@4.2.3(effect@4.2.3)(vitest@5.1.2)':
     dependencies:
-      effect: 4.2.2
+      effect: 4.2.3
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(typescript@7.1.2)(yaml@2.9.1))
 
   '@jridgewell/resolve-uri@3.1.3': {}
@@ -1813,7 +1813,7 @@ snapshots:
 
   dom-accessibility-api@0.5.16: {}
 
-  effect@4.2.2: {}
+  effect@4.2.3: {}
 
   es-module-lexer@2.3.2: {}
 
